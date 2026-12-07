@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HOMIE – Happy Living | Cho thuê chỗ ở & Tìm bạn ở ghép an toàn</title>
+  <meta name="description"
+    content="HOMIE – Nền tảng kết nối cho thuê phòng trọ, căn hộ, nhà nguyên căn, mặt bằng minh bạch và tìm bạn ở ghép hợp tính theo Chỉ số Hợp Nhà 2 chiều." />
+  <link rel="icon" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <div id="announceBar" class="announce-bar" hidden></div>
+  <div id="adminBanner" class="admin-banner" hidden></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#/" class="brand">
+        <img src="assets/logo.png" alt="HOMIE logo" />
+        <span><b>HOMIE</b><small>Happy Living</small></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/o-ghep" data-nav="o-ghep">Ở ghép</a>
+        <a href="#/cho-thue" data-nav="cho-thue">Cho thuê</a>
+        <a href="#/dich-vu" data-nav="dich-vu">Dịch vụ</a>
+        <a href="#/cam-nang" data-nav="cam-nang">Cẩm nang</a>
+        <a href="#/ho-tro" data-nav="ho-tro">Hỗ trợ</a>
+        <a href="#/quan-tri" data-nav="quan-tri" id="navAdmin" class="nav-admin" hidden>⚙️ Quản trị</a>
+        <a href="#/dang-tin" class="nav-mobile-only">➕ Đăng tin</a>
+        <a href="#/tin-nhan" class="nav-mobile-only">💬 Tin nhắn & Kết nối</a>
+        <a href="#/tai-khoan" class="nav-mobile-only">👤 Tài khoản của tôi</a>
+      </nav>
+      <div class="topbar-actions" id="userChip"></div>
+      <button class="burger" id="burger" aria-label="Mở menu">☰</button>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand brand-footer">
+          <img src="assets/logo.png" alt="HOMIE" />
+          <span><b>HOMIE</b><small>Happy Living</small></span>
+        </div>
+        <p class="muted small">Nền tảng tách biệt rõ <b>Cho thuê chỗ ở minh bạch</b> và <b>Tìm bạn ở ghép hợp tính từ
+            gốc</b>. Thí điểm cụm ĐH TP. Thủ Đức (bán kính 3km).</p>
+        <div class="tags" style="margin-top:10px">
+          <span class="tag">✓ 0 ảnh CCCD lưu trữ</span>
+          <span class="tag">✓ 5 chốt QC</span>
+          <span class="tag">✓ Trực 8h–22h</span>
+        </div>
+      </div>
+      <div>
+        <h4>Cho thuê & Ở ghép</h4>
+        <a href="#/cho-thue">Phòng trọ, Căn hộ, Nhà & Mặt bằng</a>
+        <a href="#/o-ghep">Tìm người ở ghép & Bạn cùng thuê</a>
+        <a href="#/hop-nha">Đo Chỉ số Hợp Nhà (2 phút)</a>
+        <a href="#/dang-tin/cho-thue">Đăng tin cho thuê (Chủ trọ / Môi giới)</a>
+        <a href="#/dang-tin/o-ghep">Đăng tin tìm người ở ghép</a>
+      </div>
+      <div>
+        <h4>Tài khoản & Tiện ích</h4>
+        <a href="#/tai-khoan">Quản lý tài khoản & tin đăng</a>
+        <a href="#/tin-nhan">Hộp thư & Lời mời kết nối</a>
+        <a href="#/xac-thuc">Xác thực 3 lớp & Đánh giá</a>
+        <a href="#/dich-vu">Dịch vụ chuyển nhà, vệ sinh, nội thất</a>
+        <a href="#/bang-gia">Bảng giá & Lộ trình 3 năm</a>
+      </div>
+      <div>
+        <h4>Hỗ trợ & Chính sách</h4>
+        <a href="#/cam-nang">Cẩm nang thuê trọ & chống lừa cọc</a>
+        <a href="#/ho-tro">Hỗ trợ khách hàng & FAQ</a>
+        <a href="#/ho-tro">Trung tâm an toàn (khẩn ≤2h)</a>
+        <a href="#/quan-tri" style="font-size:.8rem;color:var(--ink-3)">🔒 Cổng quản trị nội bộ</a>
+        <p class="muted xs" style="margin-top:8px">Hotline: <b>1900 6868</b> · hotro@homie.vn<br>Tuân thủ Luật 91/2025 &
+          NĐ 356/2025.</p>
+      </div>
+    </div>
+    <div class="container footer-bottom muted small"
+      style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <span>© 2026 HOMIE – Happy Living. Người thật – Phòng thật – Hợp tính từ gốc.</span>
+      <span>Cho thuê minh bạch · Ở ghép hợp tính · Bản đồ giá · Trợ lý AI</span>
+    </div>
+  </footer>
+
+  <!-- Thanh tiện ích nổi bên phải -->
+  <div class="float-dock" id="floatDock">
+    <button class="fd-btn fd-ai" id="openAiBtn" title="Chat với Trợ lý AI HOMIE">
+      <span class="fd-pill-tag">MỚI</span>
+      <span>✨</span><b>Trợ lý AI</b>
+    </button>
+    <button class="fd-btn fd-cmp" id="openCmpBtn" title="So sánh chỗ ở đã chọn" hidden>
+      <span>⚖️</span><b>So sánh (<i id="cmpCnt">0</i>)</b>
+    </button>
+    <a class="fd-btn fd-safe" href="#/ho-tro" title="Trung tâm an toàn & Báo cáo khẩn ≤2h">
+      <span>🛡️</span><b>An toàn</b>
+    </a>
+  </div>
+
+  <!-- Khung Trợ lý AI HOMIE -->
+  <aside class="ai-drawer card" id="aiDrawer" hidden>
+    <div class="ai-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="ai-ico">✨</div>
+        <div><b>HOMIE AI Concierge</b>
+          <div class="xs" style="opacity:.85">Gợi ý phòng cho thuê, ở ghép & an toàn</div>
+        </div>
+      </div>
+      <button class="ai-close" id="closeAiBtn" aria-label="Đóng">✕</button>
+    </div>
+    <div class="ai-body" id="aiBody"></div>
+    <div class="ai-chips">
+      <button type="button" class="chip" data-ai="Phòng nữ ở ghép dưới 2.5 triệu">👩 Ở ghép nữ ≤ 2,5tr</button>
+      <button type="button" class="chip" data-ai="Cho thuê phòng trọ chính chủ">🏠 Trọ chính chủ</button>
+      <button type="button" class="chip" data-ai="Nhà nguyên căn hoặc mặt bằng">🏡 Nhà & Mặt bằng</button>
+      <button type="button" class="chip" data-ai="Mẹo tránh lừa cọc">⚠️ Tránh lừa cọc</button>
+    </div>
+    <form class="ai-form" id="aiForm">
+      <input class="input" id="aiIn" placeholder="VD: tìm căn hộ gần ĐH Ngân hàng…" autocomplete="off" />
+      <button class="btn btn-primary btn-sm">Gửi</button>
+    </form>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modal" class="modal" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/match.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pages-extra.js"></script>
+</body>
+
+</html>

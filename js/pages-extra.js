@@ -1,0 +1,876 @@
+/* ==========================================================
+   HOMIE – Đăng tin 2 luồng + Tài khoản phân quyền + Admin Guard
+   ========================================================== */
+
+/* =========================================================
+   CHỨC NĂNG 3: ĐĂNG TIN TÁCH BIỆT 2 LUỒNG (#/dang-tin/:flow)
+   - #/dang-tin           → Màn hình chọn luồng rõ ràng
+   - #/dang-tin/cho-thue  → Chủ trọ / Quản lý / Môi giới xác thực
+   - #/dang-tin/o-ghep    → Người đang thuê tìm bạn ở ghép
+   ========================================================= */
+function pagePostListing(flow) {
+  if (!flow || (flow !== "cho-thue" && flow !== "o-ghep")) {
+    app.innerHTML = `<div class="container page-head" style="padding-bottom:68px">
+      <div class="section-head" style="margin-bottom:28px">
+        <span class="eyebrow">➕ Đăng tin minh bạch · Kiểm duyệt QC3</span>
+        <h1 style="font-size:2.05rem">Bạn muốn đăng loại tin nào?</h1>
+        <p class="muted">HOMIE tách riêng 2 chuyên mục để người tìm phòng dễ lọc và tránh nhầm lẫn giữa tin cho thuê với tin tìm bạn ở ghép.</p>
+      </div>
+      <div class="split-choice" style="max-width:920px;margin:0 auto">
+        <a class="card sc-card" href="#/dang-tin/cho-thue">
+          <div class="sc-ico" style="background:var(--green-100)">🏠</div>
+          <span class="badge b-room" style="align-self:flex-start">Dành cho Chủ trọ · Quản lý · Môi giới</span>
+          <h2 style="font-size:1.35rem;margin:4px 0">Đăng tin Cho thuê chỗ ở</h2>
+          <p class="small muted" style="margin:0">Cho thuê nguyên phòng trọ, căn hộ, nhà nguyên căn hoặc mặt bằng kinh doanh. Hiển thị tại mục <b>Cho thuê</b>.</p>
+          <ul class="ul-check" style="margin:8px 0">
+            <li>Gắn nhãn nguồn tin: <b>Chính chủ / Quản lý / Môi giới xác thực</b></li>
+            <li>Công khai phí dịch vụ & đơn giá điện, nước, gửi xe</li>
+            <li>Nhận lịch hẹn xem phòng trực tiếp trong Tài khoản</li>
+          </ul>
+          <span class="btn btn-primary btn-block" style="margin-top:auto">Tiếp tục đăng tin Cho thuê →</span>
+        </a>
+
+        <a class="card sc-card" href="#/dang-tin/o-ghep">
+          <div class="sc-ico" style="background:var(--purple-100)">🤝</div>
+          <span class="badge b-purple" style="align-self:flex-start">Dành cho Người đang thuê phòng</span>
+          <h2 style="font-size:1.35rem;margin:4px 0">Đăng tin Tìm người ở ghép</h2>
+          <p class="small muted" style="margin:0">Bạn đang thuê phòng/căn hộ và cần tìm thêm 1–2 bạn cùng chia tiền phòng. Hiển thị tại mục <b>Ở ghép</b>.</p>
+          <ul class="ul-check" style="margin:8px 0">
+            <li>Tự động gắn <b>Chỉ số Hợp Nhà 2 chiều (%)</b> theo lối sống</li>
+            <li>Chọn ưu tiên giới tính, sức chứa & tự chia tiền / người</li>
+            <li>Chat ẩn SĐT + Thỏa thuận sống chung tự sinh</li>
+          </ul>
+          <span class="btn btn-yellow btn-block" style="margin-top:auto">Tiếp tục đăng tin Ở ghép →</span>
+        </a>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const isRental = flow === "cho-thue";
+  const needHostRole = isRental && !isHost();
+
+  const draft = {
+    mode: flow,
+    posterType: isRental ? (ME?.posterType && ME.posterType !== "nguoi-thue" ? ME.posterType : "chu-tro") : "nguoi-thue",
+    type: "phong-tro",
+    img: STOCK_ROOM_PHOTOS[0].src,
+    rent: isRental ? 4500000 : 4000000,
+    deposit: isRental ? 4500000 : 2000000,
+    util: 450000, size: 26, cap: isRental ? 1 : 2, slots: 1,
+    gender: isRental ? "all" : "nu",
+    amen: ["Máy lạnh", "WC riêng", "Wifi mạnh"],
+  };
+
+  app.innerHTML = `<div class="container page-head">
+    <div style="margin-bottom:8px"><a href="#/dang-tin" class="small">← Chọn lại loại tin đăng</a></div>
+    <span class="eyebrow" style="${isRental ? "background:var(--green-100);color:var(--green-600)" : "background:var(--purple-100);color:var(--purple-600)"}">
+      ${isRental ? "🏠 Luồng Cho thuê · Chủ trọ / Quản lý / Môi giới" : "🤝 Luồng Ở ghép · Người đang thuê phòng"}
+    </span>
+    <h1 style="font-size:1.9rem;margin-bottom:4px">${isRental ? "Đăng tin Cho thuê chỗ ở" : "Đăng tin Tìm người ở ghép"}</h1>
+    <p class="muted small">${isRental
+      ? "Tin đăng sẽ hiển thị tại chuyên mục <b>Cho thuê</b> kèm nhãn nguồn tin minh bạch."
+      : "Tin đăng sẽ hiển thị tại chuyên mục <b>Ở ghép</b> và tự động tính % Hợp Nhà với người xem."}</p>
+    ${needHostRole ? `<div class="insight warn" style="margin-top:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;align-items:center"><span class="ii">🔑</span>
+        <div class="small"><b>Lưu ý phân quyền:</b> Mục đăng tin Cho thuê dành cho vai trò <b>Chủ trọ / Môi giới xác thực</b>. ${ME ? `Bạn đang đăng nhập vai <b>${ROLE_META[getRole()].short}</b>.` : "Bạn chưa đăng nhập."}</div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-xs" id="switchHostOwner">🏠 Dùng TK Chủ trọ (Demo)</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="switchHostBroker">💼 Dùng TK Môi giới (Demo)</button>
+        ${ME ? `<button type="button" class="btn btn-yellow btn-xs" id="upgradeToHost">✨ Nâng cấp TK này thành Chủ trọ</button>` : ""}
+      </div>
+    </div>` : ""}
+  </div>
+
+  <div class="container post-layout">
+    <form class="card card-pad" id="postForm">
+      ${isRental ? `
+      <h3>1. Xác nhận vai trò người đăng (Bắt buộc)</h3>
+      <div class="tags" style="margin-bottom:14px">
+        <button type="button" class="chip ${draft.posterType === "chu-tro" ? "on" : ""}" data-pt="chu-tro">🏠 Chủ trọ chính chủ</button>
+        <button type="button" class="chip ${draft.posterType === "quan-ly" ? "on" : ""}" data-pt="quan-ly">🏢 Quản lý tòa nhà / CHDV</button>
+        <button type="button" class="chip ${draft.posterType === "moi-gioi" ? "on" : ""}" data-pt="moi-gioi">💼 Môi giới đã xác thực</button>
+      </div>
+      <div class="field" id="brokerFeeWrap" style="${draft.posterType === "moi-gioi" ? "" : "display:none"}">
+        <label>Chính sách phí dịch vụ / hoa hồng (công khai trên tin) *</label>
+        <input class="input" id="pBrokerFee" value="Miễn phí cho người thuê (chủ nhà chi trả)" placeholder="VD: Miễn phí xem phòng, không thu phí khách thuê…">
+      </div>
+      ` : ""}
+
+      <h3>${isRental ? "2" : "1"}. Chọn loại hình chỗ ở</h3>
+      <div class="type-grid" style="margin-bottom:16px">
+        ${Object.entries(PROPERTY_TYPES)
+          .filter(([k]) => isRental || k !== "mat-bang")
+          .map(([k, v]) => `<button type="button" class="type-opt ${k === draft.type ? "on" : ""}" data-ptype="${k}"><span class="to-i">${v.icon}</span><b>${v.label}</b></button>`).join("")}
+      </div>
+
+      <h3>${isRental ? "3" : "2"}. Hình ảnh thực tế</h3>
+      <div class="field">
+        <label>Chọn ảnh mẫu hoặc tải ảnh từ máy tính</label>
+        <div class="photo-pick-grid">
+          ${STOCK_ROOM_PHOTOS.map((p, i) => `<button type="button" class="pp-item ${i === 0 ? "on" : ""}" data-pimg="${esc(p.src)}"><img src="${esc(p.src)}" alt="${esc(p.label)}" /><span>${esc(p.label)}</span></button>`).join("")}
+        </div>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="file" id="pFile" accept="image/*" class="small" />
+          <span class="xs muted" id="pFileMsg">Hỗ trợ JPG/PNG (≤ 1.8MB)</span>
+        </div>
+      </div>
+
+      <h3>${isRental ? "4" : "3"}. Thông tin chỗ ở & giá</h3>
+      <div class="field"><label>Tiêu đề tin đăng *</label><input class="input" id="pTitle" placeholder="${isRental ? "VD: Cho thuê phòng trọ có gác chính chủ, gần ĐH CNTT (UIT)" : "VD: Tìm 1 bạn nữ ở ghép phòng có gác sạch đẹp – Linh Trung"}" maxlength="95" required></div>
+      <div class="form-grid">
+        <div class="field"><label>Khu vực *</label><select class="input" id="pArea">${AREAS.map(a => `<option>${a}</option>`).join("")}</select></div>
+        <div class="field"><label>Gần trường Đại học</label><select class="input" id="pSchool">${UNIVERSITIES.map(u => `<option>${u}</option>`).join("")}</select></div>
+        <div class="field"><label>Khoảng cách chi tiết *</label><input class="input" id="pNear" placeholder="VD: ĐH CNTT (UIT) · 600m" required></div>
+        <div class="field"><label>Diện tích (m²) *</label><input class="input" id="pSize" type="number" min="8" max="500" value="${draft.size}" required></div>
+        <div class="field"><label>${isRental ? "Giá cho thuê / tháng (VNĐ) *" : "Tổng tiền phòng / tháng (VNĐ) *"}</label><input class="input" id="pRent" type="number" step="100000" min="500000" value="${draft.rent}" required></div>
+        <div class="field"><label>Tiền cọc (VNĐ)</label><input class="input" id="pDep" type="number" step="100000" min="0" value="${draft.deposit}"></div>
+      </div>
+
+      ${!isRental ? `
+      <div class="form-grid">
+        <div class="field"><label>Tổng sức chứa (người/phòng)</label><input class="input" id="pCap" type="number" min="2" max="8" value="2"></div>
+        <div class="field"><label>Cần tìm thêm (bạn)</label><input class="input" id="pSlots" type="number" min="1" max="6" value="1"></div>
+        <div class="field"><label>Ưu tiên giới tính</label><select class="input" id="pGen"><option value="nu">👩 Nữ</option><option value="nam">👨 Nam</option><option value="all">👥 Nam/Nữ</option></select></div>
+        <div class="field"><label>Điện nước ước tính / tháng</label><input class="input" id="pUtil" type="number" step="50000" value="${draft.util}"></div>
+      </div>` : `<input type="hidden" id="pCap" value="1"><input type="hidden" id="pSlots" value="1"><input type="hidden" id="pUtil" value="450000">`}
+
+      <h3>${isRental ? "5" : "4"}. Bảng chi phí dịch vụ minh bạch</h3>
+      <div class="form-grid">
+        <div class="field"><label>⚡ Tiền điện</label><input class="input" id="pElec" value="3.500đ/kWh"></div>
+        <div class="field"><label>💧 Tiền nước</label><input class="input" id="pWater" value="18.000đ/m³"></div>
+        <div class="field"><label>📶 Internet / Wifi</label><input class="input" id="pWifi" value="${isRental ? "100.000đ/phòng" : "50.000đ/người"}"></div>
+        <div class="field"><label>🛵 Gửi xe</label><input class="input" id="pPark" value="Miễn phí"></div>
+      </div>
+
+      <h3>${isRental ? "6" : "5"}. Tiện nghi có sẵn</h3>
+      <div class="tags" style="margin-bottom:14px">
+        ${AMENITIES_LIST.map(a => `<button type="button" class="chip ${draft.amen.includes(a) ? "on" : ""}" data-pamen="${esc(a)}">${esc(a)}</button>`).join("")}
+      </div>
+
+      <div class="field"><label>Mô tả chi tiết *</label><textarea class="input" id="pDesc" rows="3" placeholder="${isRental ? "Tình trạng phòng, hợp đồng tối thiểu, có cho phép ở ghép không, an ninh…" : "Thói quen sinh hoạt của bạn, nội quy phòng, yêu cầu với bạn ở ghép…"}" required></textarea></div>
+
+      <label class="small" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;cursor:pointer">
+        <input type="checkbox" id="pQc" checked> ${isRental
+          ? "Tôi cam kết cung cấp đúng nhãn nguồn đăng (Chính chủ / Quản lý / Môi giới), giá & phí dịch vụ khớp thực tế và có quyền cho thuê hợp pháp."
+          : "Tôi cam kết là người đang thuê hợp lệ, chủ nhà đã đồng ý cho ở ghép và không thu phí dẫn xem."}
+      </label>
+      <label class="small" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:16px;cursor:pointer">
+        <input type="checkbox" id="pInstant" checked> <span class="muted"><b>Chế độ Demo:</b> Tự duyệt QC3 để hiển thị ngay (bỏ chọn nếu muốn dùng tài khoản Admin để duyệt).</span>
+      </label>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary" ${needHostRole ? "disabled" : ""}>🚀 ${isRental ? "Đăng tin Cho thuê" : "Đăng tin Ở ghép"}</button>
+        <a class="btn btn-ghost" href="${isRental ? "#/cho-thue" : "#/o-ghep"}">Huỷ</a>
+      </div>
+    </form>
+
+    <div class="sticky-col">
+      <div class="card card-pad">
+        <div class="xs muted" style="font-weight:700;text-transform:uppercase;margin-bottom:10px">👁️ Xem trước thẻ tin đăng</div>
+        <div id="postPreview"></div>
+      </div>
+    </div>
+  </div>`;
+
+  const sho = $("#switchHostOwner"); if (sho) sho.onclick = () => { ME = JSON.parse(JSON.stringify(DEMO_ACCOUNTS[1])); saveMe(); toast("🏠 Đã chuyển sang tài khoản Chủ trọ chính chủ!"); pagePostListing("cho-thue"); };
+  const shb = $("#switchHostBroker"); if (shb) shb.onclick = () => { ME = JSON.parse(JSON.stringify(DEMO_ACCOUNTS[2])); saveMe(); toast("💼 Đã chuyển sang tài khoản Môi giới xác thực!"); pagePostListing("cho-thue"); };
+  const uth = $("#upgradeToHost"); if (uth) uth.onclick = () => { ME.accountRole = "host"; ME.posterType = "chu-tro"; saveMe(); toast("✓ Đã mở quyền đăng tin Cho thuê cho tài khoản của bạn!"); pagePostListing("cho-thue"); };
+
+  function updatePreview() {
+    const pt = PROPERTY_TYPES[draft.type];
+    const poster = POSTER_TYPES[draft.posterType];
+    const title = $("#pTitle").value.trim() || `${pt.label} sáng thoáng tại ${$("#pArea").value}`;
+    const rent = +$("#pRent").value || 0;
+    const cap = Math.max(1, +$("#pCap").value || 1);
+    const size = +$("#pSize").value || 20;
+    const per = isRental ? rent : rent / cap;
+    $("#postPreview").innerHTML = `
+      <div class="card listing" style="box-shadow:none">
+        <div class="room-photo" style="height:175px">
+          <img class="rp-img" src="${esc(draft.img)}" alt="Xem trước" />
+          <div class="rp-badges"><span class="badge ${poster.cls}">${poster.icon} ${poster.short}</span></div>
+          <div class="rp-bottom"><span class="rp-type">${pt.label} · ${size}m²</span></div>
+        </div>
+        <div class="listing-body" style="padding:14px">
+          <div class="price-line"><span>${vnd(per)} <small>${isRental ? "/tháng" : "/người/tháng"}</small></span><small>Vừa xong</small></div>
+          <h3 style="font-size:.94rem">${esc(title)}</h3>
+          <div class="meta"><span>📍 ${esc($("#pArea").value)}</span><span>📐 ${size}m²</span></div>
+          <div class="fee-strip"><span>⚡ ${esc($("#pElec").value)}</span><span>💧 ${esc($("#pWater").value)}</span></div>
+          <div class="tags">${draft.amen.slice(0, 3).map(a => `<span class="tag">${esc(a)}</span>`).join("")}</div>
+        </div>
+      </div>`;
+  }
+
+  $$("[data-pt]").forEach(b => b.onclick = () => {
+    draft.posterType = b.dataset.pt;
+    $$("[data-pt]").forEach(x => x.classList.toggle("on", x === b));
+    const bw = $("#brokerFeeWrap"); if (bw) bw.style.display = draft.posterType === "moi-gioi" ? "" : "none";
+    updatePreview();
+  });
+  $$("[data-pimg]").forEach(b => b.onclick = () => { draft.img = b.dataset.pimg; $$("[data-pimg]").forEach(x => x.classList.toggle("on", x === b)); updatePreview(); });
+  $("#pFile").onchange = e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    if (file.size > 1800000) return toast("Ảnh nên nhỏ hơn 1.8MB.");
+    const rd = new FileReader();
+    rd.onload = ev => { draft.img = ev.target.result; $$("[data-pimg]").forEach(x => x.classList.remove("on")); $("#pFileMsg").textContent = "✓ Đã tải: " + file.name; updatePreview(); };
+    rd.readAsDataURL(file);
+  };
+  $$("[data-ptype]").forEach(b => b.onclick = () => {
+    draft.type = b.dataset.ptype;
+    $$("[data-ptype]").forEach(x => x.classList.toggle("on", x === b));
+    draft.img = PROPERTY_TYPES[draft.type].img;
+    $$("[data-pimg]").forEach(x => x.classList.toggle("on", x.dataset.pimg === draft.img));
+    updatePreview();
+  });
+  $$("[data-pamen]").forEach(b => b.onclick = () => {
+    const a = b.dataset.pamen;
+    draft.amen = draft.amen.includes(a) ? draft.amen.filter(x => x !== a) : [...draft.amen, a];
+    b.classList.toggle("on", draft.amen.includes(a)); updatePreview();
+  });
+  ["#pTitle", "#pArea", "#pRent", "#pCap", "#pSize", "#pElec", "#pWater"].forEach(s => { const el = $(s); if (el) el.oninput = updatePreview; });
+  updatePreview();
+
+  $("#postForm").onsubmit = e => {
+    e.preventDefault();
+    if (needHostRole) return toast("Vui lòng chuyển sang vai trò Chủ trọ / Môi giới ở khung phía trên.");
+    if (!$("#pQc").checked) return toast("Vui lòng xác nhận cam kết QC3.");
+    if (!ME) { ME = JSON.parse(JSON.stringify(DEMO_ME)); saveMe(); }
+    const instant = $("#pInstant").checked;
+    const brokerFee = isRental
+      ? (draft.posterType === "moi-gioi" ? ($("#pBrokerFee")?.value.trim() || "Thỏa thuận minh bạch") : `Miễn phí (${POSTER_TYPES[draft.posterType].short.toLowerCase()})`)
+      : "";
+    const newItem = {
+      id: (isRental ? "cu" : "ru") + Date.now().toString().slice(-5),
+      owner: ME.id, posterType: draft.posterType, brokerFee,
+      type: draft.type, mode: flow, status: instant ? "approved" : "pending",
+      title: $("#pTitle").value.trim(), area: $("#pArea").value, school: $("#pSchool").value,
+      near: $("#pNear").value.trim() || $("#pSchool").value,
+      postedAgo: "Vừa xong", postedHours: 0,
+      coords: { x: 25 + Math.floor(Math.random() * 52), y: 24 + Math.floor(Math.random() * 48) },
+      img: draft.img, gallery: [draft.img, "assets/images/room-kitchen.jpg", "assets/images/room-bath.jpg"],
+      rent: +$("#pRent").value, deposit: +$("#pDep").value || 0, util: +$("#pUtil").value || 450000,
+      size: +$("#pSize").value || 22,
+      cap: isRental ? 1 : Math.max(2, +$("#pCap").value || 2),
+      slots: isRental ? 1 : Math.max(1, +$("#pSlots").value || 1),
+      gender: isRental ? "all" : ($("#pGen")?.value || "all"),
+      fees: { elec: $("#pElec").value.trim(), water: $("#pWater").value.trim(), wifi: $("#pWifi").value.trim(), parking: $("#pPark").value.trim() },
+      areaScores: { security: 91, floodFree: 92, quiet: 88, convenience: 91 },
+      amen: draft.amen.length ? draft.amen : ["Wifi mạnh"],
+      desc: $("#pDesc").value.trim(), video: !!ME.roomVerified, field: false, confirm: 0, reviews: [],
+    };
+    const list = store.get("userListings", []);
+    list.unshift(newItem);
+    store.set("userListings", list);
+    toast(instant ? `🎉 Đã đăng tin vào mục <b>${isRental ? "Cho thuê" : "Ở ghép"}</b>!` : "⏳ Đã gửi tin chờ Admin duyệt QC3!");
+    location.hash = instant ? "#/phong/" + newItem.id : "#/tai-khoan";
+  };
+}
+
+/* =========================================================
+   CHỨC NĂNG 5: HỘP THƯ NHẮN TIN & LỜI MỜI KẾT NỐI
+   ========================================================= */
+let inboxTab = "messages";
+function pageInbox(activeId) {
+  const invites = getInvites(), pendingIn = invites.filter(i => i.dir === "in" && i.status === "pending");
+  const chats = getChats(), profiles = getProfiles();
+  const threadIds = [...new Set([
+    ...(activeId && profiles.some(p => p.id === activeId) ? [activeId] : []),
+    ...Object.keys(chats),
+    ...invites.filter(i => i.status === "accepted").map(i => i.dir === "in" ? i.from : i.to),
+    "p1", "p9", "p4"
+  ])].filter(id => profiles.some(p => p.id === id));
+  const currentId = activeId && profiles.some(p => p.id === activeId) ? activeId : threadIds[0];
+
+  app.innerHTML = `<div class="container page-head"><div class="toolbar" style="margin-bottom:0">
+    <div><span class="eyebrow">💬 Nhắn tin & Kết nối an toàn</span><h1 style="font-size:1.9rem;margin-bottom:0">Hộp thư & Lời mời kết nối</h1></div>
+    <div class="tabs">
+      <button class="${inboxTab === "messages" ? "on" : ""}" data-itab="messages">💬 Trò chuyện (${threadIds.length})</button>
+      <button class="${inboxTab === "invites" ? "on" : ""}" data-itab="invites">🤝 Lời mời ở ghép ${pendingIn.length ? `(${pendingIn.length} mới)` : ""}</button>
+    </div>
+  </div></div><div class="container" id="inboxContent"></div>`;
+  $$("[data-itab]").forEach(b => b.onclick = () => { inboxTab = b.dataset.itab; pageInbox(currentId); });
+  if (inboxTab === "invites") renderInvitesTab(); else renderChatWorkspace(threadIds, currentId);
+}
+
+function renderInvitesTab() {
+  const invites = getInvites(), incoming = invites.filter(i => i.dir === "in"), outgoing = invites.filter(i => i.dir === "out");
+  const stBadge = s => s === "accepted" ? '<span class="badge b-room">✓ Đã kết nối</span>' : s === "declined" ? '<span class="badge b-basic">Đã từ chối</span>' : '<span class="badge b-field">⏳ Đang chờ</span>';
+  $("#inboxContent").innerHTML = `<div class="grid g2" style="padding:18px 0 64px">
+    <div class="card card-pad"><h3>📥 Lời mời đã nhận (${incoming.length})</h3>
+      ${incoming.map(inv => { const p = byId(inv.from); if (!p) return ""; return `<div class="card card-pad" style="box-shadow:none;margin-bottom:12px;background:var(--blue-50)">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:7px">${avatar(p, "sm")}<div style="flex:1"><a href="#/ho-so/${p.id}"><b>${esc(p.name)}</b></a><div class="xs muted">${esc(p.job)} · ${fmtTime(inv.at)}</div></div>${stBadge(inv.status)}</div>
+        <p class="small" style="margin-bottom:9px">“${esc(inv.msg)}”</p>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">${inv.status === "pending" ? `<button class="btn btn-primary btn-xs" data-acc="${inv.id}">✓ Chấp nhận</button><button class="btn btn-ghost btn-xs" data-dec="${inv.id}">Từ chối</button>` : inv.status === "accepted" ? `<a class="btn btn-primary btn-xs" href="#/chat/${p.id}">💬 Nhắn tin</a>` : ""}<a class="btn btn-ghost btn-xs" href="#/ho-so/${p.id}">Hồ sơ</a></div>
+      </div>`; }).join("") || '<p class="small muted">Chưa có lời mời.</p>'}
+    </div>
+    <div class="card card-pad"><h3>📤 Lời mời bạn đã gửi (${outgoing.length})</h3>
+      ${outgoing.map(inv => { const p = byId(inv.to); if (!p) return ""; return `<div class="card card-pad" style="box-shadow:none;margin-bottom:12px">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:7px">${avatar(p, "sm")}<div style="flex:1"><a href="#/ho-so/${p.id}"><b>${esc(p.name)}</b></a><div class="xs muted">${fmtTime(inv.at)}</div></div>${stBadge(inv.status)}</div>
+        <p class="small muted" style="margin-bottom:9px">“${esc(inv.msg)}”</p>
+        <div style="display:flex;gap:7px"><a class="btn btn-ghost btn-xs" href="#/chat/${p.id}">💬 Hội thoại</a>${inv.status === "pending" ? `<button class="btn btn-ghost btn-xs" data-cancel="${inv.id}">Thu hồi</button>` : ""}</div>
+      </div>`; }).join("") || `<div class="empty" style="padding:22px 0"><p class="small">Bạn chưa gửi lời mời nào.</p><a class="btn btn-primary btn-sm" href="#/o-ghep">Tìm bạn ở ghép</a></div>`}
+    </div>
+  </div>`;
+  $$("[data-acc]").forEach(b => b.onclick = () => { const list = getInvites(), it = list.find(x => x.id === b.dataset.acc); if (it) { it.status = "accepted"; saveInvites(list); toast("🎉 Đã chấp nhận kết nối!"); inboxTab = "messages"; location.hash = "#/chat/" + it.from; } });
+  $$("[data-dec]").forEach(b => b.onclick = () => { const list = getInvites(), it = list.find(x => x.id === b.dataset.dec); if (it) { it.status = "declined"; saveInvites(list); renderInvitesTab(); } });
+  $$("[data-cancel]").forEach(b => b.onclick = () => { saveInvites(getInvites().filter(x => x.id !== b.dataset.cancel)); renderInvitesTab(); });
+}
+
+function renderChatWorkspace(threadIds, id) {
+  const p = byId(id); if (!p) return;
+  const CHATS = getChats();
+  if (!CHATS[id]) {
+    CHATS[id] = [
+      { t: "sys", x: "🔒 Cuộc trò chuyện được bảo vệ: SĐT và kênh liên hệ ngoài được ẩn tự động. Không chuyển cọc trước khi xem phòng & ký hợp đồng." },
+      { t: "them", x: `Chào bạn 👋 Mình là ${p.name.split(" ").slice(-1)[0]}. Bạn muốn trao đổi thêm về việc ở ghép không?` }
+    ];
+    saveChats(CHATS);
+  }
+  const canChat = ME && isVerified(ME) && isVerified(p);
+  const m = ME?.a && p.a ? Match.compute(ME, p) : null;
+  const room = roomOf(p.id);
+
+  $("#inboxContent").innerHTML = `<div class="inbox-layout">
+    <aside class="card"><div style="padding:13px 15px;border-bottom:1px solid var(--line);font-weight:700;font-size:.88rem">Hội thoại</div>
+      <div class="thread-list">${threadIds.map(tid => { const tp = byId(tid); if (!tp) return ""; const last = (CHATS[tid] || []).slice(-1)[0]; return `<a class="thread-item ${tid === id ? "on" : ""}" href="#/chat/${tid}">${avatar(tp, "sm")}<div class="ti-meta"><b>${esc(tp.name)}</b><div class="ti-last">${esc(last ? String(last.x).replace(/<[^>]*>/g, "") : "…")}</div></div></a>`; }).join("")}</div>
+    </aside>
+    <div class="${canChat ? "" : "locked"}" style="position:relative">
+      ${!canChat ? `<div class="lock-overlay"><div class="card">${!ME
+        ? `<div style="font-size:2rem">🔐</div><h3>Đăng nhập để nhắn tin an toàn</h3><p class="small muted">Đăng nhập và xác thực Verified để mở chat ẩn SĐT + cảnh báo cọc.</p><div style="display:grid;gap:8px"><button class="btn btn-primary btn-block" id="chatLogin">Đăng nhập tài khoản</button><button class="btn btn-yellow btn-block" id="chatDemoVer">⚡ Bật Verified (Demo) ngay</button></div>`
+        : !isVerified(ME)
+        ? `<div style="font-size:2rem">🔐</div><h3>Mở khóa Chat với HOMIE Verified</h3><p class="small muted">Xác thực video 10–15’ (0 lưu ảnh CCCD) giúp lọc tài khoản ảo.</p><div style="display:grid;gap:8px"><a class="btn btn-primary btn-block" href="#/xac-thuc">Xác thực 3 lớp – 150.000đ</a><button class="btn btn-yellow btn-block" id="chatDemoVer">⚡ Mở khóa Verified (Demo)</button></div>`
+        : `<div style="font-size:2rem">⏳</div><h3>${esc(p.name)} chưa xác thực Verified</h3><p class="small muted">HOMIE chỉ mở chat giữa hai tài khoản Verified.</p><a class="btn btn-ghost btn-block" href="#/o-ghep">Xem người khác</a>`}</div></div>` : ""}
+      <div class="card chat">
+        <div class="chat-head">${avatar(p, "sm")}<div style="flex:1"><a href="#/ho-so/${p.id}" style="color:inherit"><b>${esc(p.name)}</b></a><div class="sub">● Đang hoạt động · SĐT đã ẩn</div></div>${m ? `<span class="badge b-verified">${m.overall}% Hợp Nhà</span>` : ""}<button class="btn btn-ghost btn-xs" id="reportChat">🚩</button></div>
+        <div class="chat-body" id="chatBody"></div>
+        <div class="quick">
+          <button class="chip" data-q="Giờ giấc sinh hoạt của bạn thế nào?">⏰ Hỏi giờ giấc</button>
+          <button class="chip" data-q="Điện nước bên mình chia thế nào vậy?">💰 Hỏi chia tiền</button>
+          <button class="chip" data-q="Liên hệ mình qua số 0901234567 nhé">📱 Thử gửi SĐT</button>
+          <button class="chip" data-q="Mình chuyển khoản cọc trước để giữ chỗ được không?">⚠️ Thử nói về cọc</button>
+        </div>
+        <form class="chat-input" id="chatForm"><input class="input" id="chatIn" placeholder="Nhập tin nhắn…" autocomplete="off" maxlength="300"><button class="btn btn-primary">Gửi</button></form>
+      </div>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div class="card card-pad"><h3>🛡️ Lộ trình an toàn</h3>
+        <div class="timeline">
+          <div class="tl"><div class="when">≤48h</div><div class="what"><b>Chat làm quen</b>Hỏi lối sống, kiểm tra độ hợp.</div></div>
+          <div class="tl"><div class="when">15–20’</div><div class="what"><b>Video 3 bên với Host</b>Thống nhất nội quy & ký thỏa thuận.</div></div>
+          <div class="tl"><div class="when">Gặp mặt</div><div class="what"><b>Xem phòng ban ngày</b>Bấm “Tôi đã an toàn”.</div></div>
+        </div>
+        <button class="btn btn-primary btn-block btn-sm" id="bookHost">🎥 Đặt lịch Video 3 bên</button>
+        <a class="btn btn-ghost btn-block btn-sm" style="margin-top:7px" href="#/thoa-thuan/${p.id}">📝 Soạn Thỏa thuận sống chung</a>
+        <button class="btn btn-ghost btn-block btn-sm" style="margin-top:7px" id="withdraw">↩️ Rút lui an toàn</button>
+      </div>
+      ${room ? `<a class="card photo-card" href="#/phong/${room.id}"><div class="pc-img" style="height:110px"><img src="${esc(room.img)}" alt=""></div><div class="pc-body" style="padding:12px"><div class="xs muted">Phòng đang trao đổi</div><b class="xs">${esc(room.title)}</b><div style="color:var(--blue-700);font-weight:800;font-size:.86rem">${vnd(listingPrice(room).val)}/người</div></div></a>` : ""}
+    </div>
+  </div>`;
+
+  const cl = $("#chatLogin"); if (cl) cl.onclick = () => openAuthModal("login");
+  const cdv = $("#chatDemoVer"); if (cdv) cdv.onclick = quickDemoVerify;
+  const body = $("#chatBody");
+  const draw = () => { body.innerHTML = CHATS[id].map(msg => `<div class="msg ${msg.t}">${msg.t === "me" ? maskPhones(esc(msg.x)) : msg.x}</div>`).join(""); body.scrollTop = body.scrollHeight; };
+  draw();
+  const send = text => {
+    if (!canChat || !text.trim()) return;
+    CHATS[id].push({ t: "me", x: text });
+    const risk = scanRisk(text);
+    if (risk.phone) CHATS[id].push({ t: "alert", x: "📵 <b>SĐT / thông tin liên hệ ngoài đã được ẩn.</b> Giữ trao đổi trên HOMIE để hệ thống lưu nhật ký bảo vệ bạn." });
+    if (risk.money) CHATS[id].push({ t: "alert", x: `⚠️ <b>Cảnh báo rủi ro cọc:</b> phát hiện từ khóa “${esc(risk.money)}”. Tuyệt đối <b>không chuyển tiền trước khi xem phòng & ký hợp đồng</b>.` });
+    saveChats(CHATS); draw();
+    setTimeout(() => { CHATS[id].push({ t: "them", x: botReply(p, text, risk) }); saveChats(CHATS); draw(); }, 700);
+  };
+  $("#chatForm").onsubmit = e => { e.preventDefault(); send($("#chatIn").value); $("#chatIn").value = ""; };
+  $$("[data-q]").forEach(b => b.onclick = () => send(b.dataset.q));
+  $("#reportChat").onclick = () => reportModal("Hội thoại với " + p.name);
+  $("#withdraw").onclick = () => { delete CHATS[id]; saveChats(CHATS); toast("Đã rút lui an toàn 💙"); location.hash = "#/o-ghep"; };
+  $("#bookHost").onclick = () => { if (!canChat) return toast("Cần cả hai Verified."); slotModal("🎥 Đặt Video 3 bên với Host HOMIE", "15–20 phút · Miễn phí trong gói Verified.", s => { CHATS[id].push({ t: "sys", x: `📅 Đã đặt Video 3 bên lúc <b>${s}</b>.` }); saveChats(CHATS); draw(); }); };
+}
+function pageChat(id) { inboxTab = "messages"; pageInbox(id); }
+
+const PHONE_RE = /(\+?84|0)[\s.]?\d{2,3}[\s.]?\d{3}[\s.]?\d{3,4}/g;
+const PHONE_TEST = new RegExp(PHONE_RE.source);
+const maskPhones = s => s.replace(PHONE_RE, '<span class="masked">••• ẩn SĐT •••</span>');
+function scanRisk(t) {
+  const low = t.toLowerCase();
+  const offWords = ["zalo", "facebook", "fb", "sđt", "sdt", "số điện thoại"];
+  const contact = RISK_WORDS.filter(w => offWords.includes(w)).find(w => new RegExp(`(^|\\W)${w}(\\W|$)`, "i").test(low));
+  const money = RISK_WORDS.filter(w => !offWords.includes(w)).find(w => low.includes(w));
+  return { phone: PHONE_TEST.test(t) || !!contact, money };
+}
+function botReply(p, text, risk) {
+  const t = text.toLowerCase();
+  if (risk.money) return "Mình cũng theo quy định HOMIE: hẹn xem trực tiếp, ký hợp đồng rõ ràng rồi mới cọc nha 😊";
+  if (risk.phone) return "Mình cứ nhắn trực tiếp trên HOMIE cho an toàn và có lưu lịch sử nhé!";
+  if (/giờ|ngủ|dậy/.test(t)) return `Mình thường ngủ ${QUESTIONS[0].options[p.a.sleep - 1][1].toLowerCase()} và dậy ${QUESTIONS[1].options[p.a.wake - 1][1].toLowerCase()}.`;
+  if (/tiền|điện|nước|chia/.test(t)) return `Về chi phí: ${QUESTIONS[7].options[p.a.money - 1][1].toLowerCase()}.`;
+  return "Ok bạn! Bạn muốn đặt lịch Video 3 bên với Host HOMIE cuối tuần này không? 🙌";
+}
+
+function pageAgreement(id) {
+  const p = getProfiles().find(x => x.id === id);
+  if (!p) { location.hash = "#/o-ghep"; return; }
+  if (!ME?.a) { app.innerHTML = `<div class="container agreement"><div class="card empty"><h3>Cần hồ sơ lối sống để tạo thỏa thuận</h3><a class="btn btn-primary" href="#/hop-nha">Tạo hồ sơ ngay</a></div></div>`; return; }
+  const r = Match.compute(ME, p), room = roomOf(p.id);
+  const sorted = Object.entries(r.dims).sort((a, b) => a[1] - b[1]);
+  const key = "agree." + id, saved = store.get(key, { me: false, them: false }), today = new Date().toLocaleDateString("vi-VN");
+  app.innerHTML = `<div class="container agreement"><a href="#/ho-so/${p.id}" class="small">← Quay lại hồ sơ</a>
+    <div class="card doc" style="margin-top:12px">
+      <div style="display:flex;justify-content:center;margin-bottom:10px"><img src="assets/logo.png" alt="" style="width:60px;border-radius:50%"></div>
+      <h2>THỎA THUẬN SỐNG CHUNG ĐIỆN TỬ</h2><div class="doc-sub">HOMIE · ${today} · Chỉ số Hợp Nhà: <b>${r.overall}%</b></div>
+      <div class="grid g2" style="gap:12px;margin-bottom:18px">
+        <div class="card card-pad" style="box-shadow:none"><div class="xs muted">BÊN A</div><b>${esc(ME.name)}</b></div>
+        <div class="card card-pad" style="box-shadow:none"><div class="xs muted">BÊN B</div><b>${esc(p.name)}</b></div>
+      </div>
+      ${sorted.map(([d, v]) => `<label class="clause ${v < 80 ? "auto" : ""}"><input type="checkbox" ${v < 80 ? "checked" : ""} ${saved.me ? "disabled" : ""}><div><div class="src">${DIMS[d].icon} ${DIMS[d].label} · ${v}%</div><div class="ct">${CLAUSES[d]}</div></div></label>`).join("")}
+      <h3 style="margin-top:16px">Điều khoản chung</h3>${BASE_CLAUSES.map(c => `<label class="clause"><input type="checkbox" checked disabled><div class="ct">${c}</div></label>`).join("")}
+      <div class="sign-row">
+        <div class="sign-box ${saved.me ? "signed" : ""}">${saved.me ? `<div><div class="signature">${esc(ME.name)}</div><div class="xs">✓ Đã ký · ${today}</div></div>` : `<div><input class="input" id="signName" value="${esc(ME.name)}"><button class="btn btn-primary btn-sm" style="margin-top:8px" id="signBtn">✍️ Ký điện tử</button></div>`}</div>
+        <div class="sign-box ${saved.them ? "signed" : ""}">${saved.them ? `<div><div class="signature">${esc(p.name)}</div><div class="xs">✓ Đã ký · ${today}</div></div>` : `<div class="muted small">⏳ Chờ ${esc(p.name)} ký</div>`}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px"><button class="btn btn-ghost" onclick="window.print()">🖨️ In / PDF</button><a class="btn btn-primary" href="#/tai-khoan">Tài khoản →</a></div>
+  </div>`;
+  const b = $("#signBtn");
+  if (b) b.onclick = () => { store.set(key, { me: true, them: false, name: p.name, date: today }); toast("✍️ Đã ký!"); router(); setTimeout(() => { store.set(key, { me: true, them: true, name: p.name, date: today }); if (location.hash === "#/thoa-thuan/" + id) router(); }, 1500); };
+}
+
+/* =========================================================
+   CHỨC NĂNG 7: DỊCH VỤ HỖ TRỢ & CẨM NANG
+   ========================================================= */
+let svCat = "", showHiddenSv = false;
+function pageServices() {
+  const all = getServices(), visible = all.filter(s => (!svCat || s.cat === svCat) && (showHiddenSv || s.status === "active"));
+  app.innerHTML = `<div class="container page-head"><span class="eyebrow">🛠️ Hệ sinh thái dọn nhà</span><h1 style="font-size:2rem;margin-bottom:4px">Dịch vụ chuyển nhà, vệ sinh, sửa chữa & nội thất</h1><p class="muted small">Niêm yết giá minh bạch. Đối tác dưới <b>3,5★</b> tự động tạm ẩn.</p></div>
+  <div class="container" style="padding-bottom:68px">
+    <div class="toolbar"><div class="tabs"><button class="${svCat === "" ? "on" : ""}" data-svcat="">Tất cả (${all.filter(x => x.status === "active").length})</button>${Object.entries(SERVICE_CATS).map(([k, v]) => `<button class="${svCat === k ? "on" : ""}" data-svcat="${k}">${v.icon} ${v.label}</button>`).join("")}</div>
+      <label class="small muted" style="display:flex;gap:7px;align-items:center;cursor:pointer"><input type="checkbox" id="toggleHidSv" ${showHiddenSv ? "checked" : ""}> Hiện cả đối tác tạm ẩn (&lt;3,5★)</label></div>
+    <div class="grid g2">${visible.map(s => {
+      const cat = SERVICE_CATS[s.cat], hidden = s.status !== "active" || s.rating < 3.5;
+      return `<div class="card photo-card" style="${hidden ? "opacity:.6;filter:grayscale(.35)" : ""}">
+        <div class="pc-img" style="height:185px"><img src="${esc(s.img || cat.img)}" alt="${esc(s.title)}" loading="lazy" />
+          <div style="position:absolute;top:11px;left:11px;z-index:2;display:flex;gap:6px"><span class="badge" style="background:rgba(255,255,255,.94);color:var(--ink)">${cat.icon} ${cat.label}</span>${hidden ? '<span class="badge b-warn">Tạm ẩn (<3,5★)</span>' : '<span class="badge b-room" style="background:rgba(255,255,255,.94)">✓ Xác minh</span>'}</div>
+        </div>
+        <div class="pc-body" style="padding:18px 20px"><div class="xs muted"><b>${esc(s.name)}</b> · ⏱️ ${esc(s.sla)}</div><h3>${esc(s.title)}</h3><p class="small muted" style="margin:0 0 8px">${esc(s.desc)}</p>
+          <div class="meta" style="margin-bottom:10px"><span>${stars(s.rating)}</span><span>📦 ${s.orders} đơn</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px dashed var(--line);margin-top:auto"><div><b style="font-size:1.18rem;color:var(--blue-700)">${vnd(s.price)}</b> <span class="xs muted">/ ${esc(s.unit)}</span></div>${hidden ? '<button class="btn btn-ghost btn-sm" disabled>Tạm ngưng</button>' : `<button class="btn btn-primary btn-sm" data-book="${s.id}">📅 Đặt lịch</button>`}</div>
+        </div></div>`;
+    }).join("")}</div>
+  </div>`;
+  $$("[data-svcat]").forEach(b => b.onclick = () => { svCat = b.dataset.svcat; pageServices(); });
+  $("#toggleHidSv").onchange = e => { showHiddenSv = e.target.checked; pageServices(); };
+  $$("[data-book]").forEach(b => b.onclick = () => {
+    const s = all.find(x => x.id === b.dataset.book); if (!s) return;
+    modal(`<h3>📅 Đặt dịch vụ · ${esc(s.name)}</h3><p class="small muted">${esc(s.title)} · <b>${vnd(s.price)}</b></p>
+      <div class="field"><label>Thời gian *</label><input class="input" type="datetime-local" id="bkTime"></div>
+      <div class="field"><label>Địa chỉ *</label><input class="input" id="bkAddr" placeholder="VD: Đường Linh Trung, TP. Thủ Đức"></div>
+      <div class="field"><label>SĐT *</label><input class="input" id="bkPhone" value="${esc(ME?.phone || "0909123456")}"></div>
+      <div style="display:flex;gap:10px"><button class="btn btn-ghost" data-close>Huỷ</button><button class="btn btn-primary" id="bkOk">Xác nhận</button></div>`);
+    $("#bkOk").onclick = () => { if (!$("#bkTime").value || !$("#bkAddr").value.trim()) return toast("Điền đủ thời gian & địa chỉ."); const bk = getBookings(); bk.unshift({ id: "DV-" + Math.floor(1000 + Math.random() * 8999), partner: s.name, title: s.title, price: s.price, when: $("#bkTime").value.replace("T", " "), addr: $("#bkAddr").value.trim(), at: Date.now() }); saveBookings(bk); closeModal(); toast("🎉 Đặt dịch vụ thành công!"); };
+  });
+}
+
+let blogTag = "";
+function pageBlog() {
+  const tags = [...new Set(BLOG_POSTS.map(b => b.tag))], list = BLOG_POSTS.filter(b => !blogTag || b.tag === blogTag);
+  app.innerHTML = `<div class="container page-head"><span class="eyebrow">📚 Kinh nghiệm hữu ích</span><h1 style="font-size:2rem;margin-bottom:4px">Cẩm nang thuê trọ & ở ghép an toàn</h1><p class="muted small">Mẹo chống lừa cọc, checklist kiểm tra phòng & hợp đồng, và bí kíp sống chung hòa thuận.</p></div>
+  <div class="container" style="padding-bottom:68px">
+    <div class="toolbar"><div class="tabs"><button class="${blogTag === "" ? "on" : ""}" data-btag="">Tất cả (${BLOG_POSTS.length})</button>${tags.map(t => `<button class="${blogTag === t ? "on" : ""}" data-btag="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>
+    <div class="grid g2">${list.map(b => `<article class="card photo-card" style="cursor:pointer" data-read-blog="${b.id}"><div class="pc-img" style="height:210px"><img src="${esc(b.img)}" alt="${esc(b.title)}" /></div><div class="pc-body" style="padding:20px"><div style="display:flex;justify-content:space-between"><span class="badge b-verified">${esc(b.tag)}</span><span class="xs muted">${b.date} · ${b.readTime}</span></div><h2 style="font-size:1.18rem;margin:6px 0">${esc(b.title)}</h2><p class="small muted">${esc(b.excerpt)}</p><span class="small" style="color:var(--blue-700);font-weight:700;margin-top:auto">Đọc chi tiết →</span></div></article>`).join("")}</div>
+  </div>`;
+  $$("[data-btag]").forEach(b => b.onclick = () => { blogTag = b.dataset.btag; pageBlog(); });
+  $$("[data-read-blog]").forEach(c => c.onclick = () => openBlogModal(c.dataset.readBlog));
+}
+
+/* =========================================================
+   CHỨC NĂNG 4 & 8: TÀI KHOẢN THEO PHÂN QUYỀN (#/tai-khoan)
+   ========================================================= */
+let accTab = "profile";
+window.openSavedTab = () => { accTab = "saved"; location.hash = "#/tai-khoan"; if (location.hash === "#/tai-khoan") pageAccount(); };
+
+function pageAccount() {
+  const savedListings = getAllListings().filter(r => getSavedIds().includes(r.id));
+  if (!ME) {
+    if (accTab === "saved") {
+      app.innerHTML = `<div class="container" style="padding:32px 0 70px">
+        <div class="toolbar"><div><span class="eyebrow">❤️ Danh sách yêu thích</span><h1 style="font-size:1.85rem;margin:0">Tin đã lưu (${savedListings.length})</h1></div><button class="btn btn-primary btn-sm" id="accLogin">🔐 Đăng nhập tài khoản</button></div>
+        ${savedListings.length ? `<div class="grid g3">${savedListings.map(roomCard).join("")}</div>` : `<div class="card empty"><h3>Chưa có tin đã lưu</h3></div>`}
+      </div>`;
+      bindCardActions(); $("#accLogin").onclick = () => openAuthModal("login");
+      return;
+    }
+    app.innerHTML = `<div class="container" style="padding:40px 0 70px">
+      <div class="card card-pad center" style="max-width:680px;margin:0 auto;padding:36px 26px">
+        <div style="font-size:2.8rem;margin-bottom:8px">🔐</div>
+        <h1>Đăng nhập vào HOMIE</h1>
+        <p class="muted small">Hệ thống phân quyền rõ ràng: <b>Thành viên tìm phòng/ở ghép</b>, <b>Chủ trọ / Môi giới xác thực</b> và <b>Quản trị viên (Admin)</b>.</p>
+        <div class="role-pick-grid" style="margin:20px 0;text-align:left">
+          <button type="button" class="rp-btn" data-acclog="0"><span class="ri">👤</span><div><b>Minh Anh · Thành viên</b><small>Tìm phòng, ở ghép, quiz · user@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="1"><span class="ri">🏠</span><div><b>Chú Hùng · Chủ trọ</b><small>Đăng & quản lý tin thuê · chutro@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="2"><span class="ri">💼</span><div><b>Anh Tuấn · Môi giới</b><small>Tin ký gửi xác thực · moigioi@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="3" style="border-color:#fecdd3;background:#fff1f2"><span class="ri">⚙️</span><div><b>Quản trị viên (Admin)</b><small>Mở cổng Quản trị · admin@homie.vn</small></div></button>
+        </div>
+        <button class="btn btn-primary" id="openAuthMain">Đăng nhập / Đăng ký bằng Email</button>
+      </div>
+    </div>`;
+    $$("[data-acclog]").forEach(b => b.onclick = () => loginAs(DEMO_ACCOUNTS[+b.dataset.acclog]));
+    $("#openAuthMain").onclick = () => openAuthModal("login");
+    return;
+  }
+
+  const role = getRole(), rm = ROLE_META[role];
+  const myListings = getAllListings().filter(r => r.owner === ME.id || (role === "user" && r.owner === "me"));
+  const myIds = new Set(myListings.map(r => r.id));
+  const viewReqs = getViewReqs().filter(v => isAdmin() || myIds.has(v.listingId));
+  const invites = getInvites(), bookings = getBookings();
+  const ps = persona(ME);
+
+  app.innerHTML = `<div class="container" style="padding:26px 0 70px">
+    <div class="dash-head">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        ${avatar(ME, "lg")}
+        <div>
+          <span class="eyebrow" style="background:rgba(255,255,255,.18);color:#ffd85c;margin-bottom:6px">${rm.icon} ${rm.label}</span>
+          <h1 style="font-size:1.7rem">${esc(ME.name)}</h1>
+          <div class="muted small">${esc(ME.email || "")} · ${esc(ME.job || "")} · 📍 ${esc(ME.area || "TP. Thủ Đức")}</div>
+          <div class="tags" style="margin-top:8px">${badges(ME)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${isAdmin() ? '<a class="btn btn-danger btn-sm" href="#/quan-tri">⚙️ Mở Bảng Quản trị</a>' : ""}
+        <a class="btn btn-yellow btn-sm" href="${isHost() ? "#/dang-tin/cho-thue" : "#/dang-tin/o-ghep"}">➕ Đăng tin mới</a>
+        <button class="btn btn-white btn-sm" id="btnSwitchRole">🔁 Đổi vai trò</button>
+        <button class="btn btn-glass btn-sm" id="btnLogout">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card kpi"><div class="kl">Tin đã đăng</div><div class="kv">${myListings.length}</div><div class="ks">${isHost() ? "Cho thuê của bạn" : "Tin ở ghép"}</div></div>
+      <div class="card kpi"><div class="kl">${isHost() ? "Lịch hẹn xem phòng" : "Tin đã lưu ❤️"}</div><div class="kv">${isHost() ? viewReqs.length : savedListings.length}</div><div class="ks">${isHost() ? "Khách thuê gửi tới" : "Danh sách yêu thích"}</div></div>
+      <div class="card kpi"><div class="kl">Lời mời ở ghép</div><div class="kv">${invites.length}</div><div class="ks">Lịch sử kết nối</div></div>
+      <div class="card kpi"><div class="kl">Dịch vụ đã đặt</div><div class="kv">${bookings.length}</div><div class="ks">Chuyển nhà, vệ sinh…</div></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="${accTab === "profile" ? "on" : ""}" data-atab="profile">👤 Hồ sơ</button>
+        <button class="${accTab === "posts" ? "on" : ""}" data-atab="posts">🏠 Tin đã đăng (${myListings.length})</button>
+        ${isHost() ? `<button class="${accTab === "viewreqs" ? "on" : ""}" data-atab="viewreqs">📅 Khách hẹn xem (${viewReqs.length})</button>` : ""}
+        <button class="${accTab === "saved" ? "on" : ""}" data-atab="saved">❤️ Đã lưu (${savedListings.length})</button>
+        <button class="${accTab === "bookings" ? "on" : ""}" data-atab="bookings">🛠️ Dịch vụ (${bookings.length})</button>
+      </div>
+      <a class="btn btn-ghost btn-xs" href="#/xac-thuc">🛡️ Xác thực 3 lớp</a>
+    </div>
+    <div id="accBody"></div>
+  </div>`;
+
+  $("#btnSwitchRole").onclick = () => openAuthModal("login");
+  $("#btnLogout").onclick = logout;
+  $$("[data-atab]").forEach(b => b.onclick = () => { accTab = b.dataset.atab; pageAccount(); });
+  const body = $("#accBody");
+
+  if (accTab === "profile") {
+    body.innerHTML = `<div class="grid g2">
+      <form class="card card-pad" id="editProfileForm">
+        <h3>✏️ Thông tin cá nhân</h3>
+        <div class="form-grid">
+          <div class="field"><label>Tên hiển thị</label><input class="input" id="epName" value="${esc(ME.name)}" required></div>
+          <div class="field"><label>Số điện thoại</label><input class="input" id="epPhone" value="${esc(ME.phone || "")}"></div>
+          <div class="field"><label>Khu vực chính</label><select class="input" id="epArea">${AREAS.map(a => `<option ${ME.area === a ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+          <div class="field"><label>Vai trò tài khoản</label><input class="input" value="${esc(rm.label)}" disabled></div>
+        </div>
+        <div class="field"><label>Giới thiệu</label><textarea class="input" id="epBio" rows="3">${esc(ME.bio || "")}</textarea></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" type="submit">💾 Lưu thay đổi</button>
+          ${role === "user" ? '<button type="button" class="btn btn-ghost btn-sm" id="upHostBtn">🏠 Chuyển sang Chủ trọ</button>' : ""}
+        </div>
+      </form>
+      <div class="card card-pad">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">${ps.icon} Phong cách: ${ps.name}</h3><a class="btn btn-ghost btn-xs" href="#/hop-nha">Cập nhật quiz</a></div>
+        <p class="small muted">Dùng cho chuyên mục <b>Ở ghép</b> để tính Chỉ số Hợp Nhà 2 chiều với các hồ sơ khác.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="#/ket-qua">🪪 Tải thẻ lối sống PNG</a><a class="btn btn-ghost btn-sm" href="#/tin-nhan">💬 Mở hộp thư</a></div>
+      </div>
+    </div>`;
+    $("#editProfileForm").onsubmit = e => { e.preventDefault(); ME.name = $("#epName").value.trim() || ME.name; ME.phone = $("#epPhone").value.trim(); ME.area = $("#epArea").value; ME.bio = $("#epBio").value.trim(); saveMe(); toast("✓ Đã lưu hồ sơ!"); pageAccount(); };
+    const uh = $("#upHostBtn"); if (uh) uh.onclick = () => { ME.accountRole = "host"; ME.posterType = "chu-tro"; saveMe(); toast("🏠 Đã mở quyền Chủ trọ (đăng tin Cho thuê)!"); pageAccount(); };
+  } else if (accTab === "posts") {
+    body.innerHTML = myListings.length ? `<div class="grid g2">${myListings.map(r => {
+      const poster = POSTER_TYPES[r.posterType] || POSTER_TYPES["chu-tro"];
+      const st = r.status === "approved" ? '<span class="badge b-room">✓ Đang hiển thị</span>' : r.status === "pending" ? '<span class="badge b-field">⏳ Chờ duyệt QC3</span>' : '<span class="badge b-basic">Đang ẩn</span>';
+      return `<div class="card photo-card">
+        <div class="pc-img" style="height:150px"><img src="${esc(r.img)}" alt="" /></div>
+        <div class="pc-body">
+          <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="badge ${poster.cls}">${poster.icon} ${r.mode === "o-ghep" ? "Ở ghép" : poster.short}</span>${st}</div>
+          <h3 style="margin:4px 0"><a href="#/phong/${r.id}" style="color:inherit">${esc(r.title)}</a></h3>
+          <div class="meta"><span>📍 ${esc(r.area)}</span><span>💰 ${vnd(listingPrice(r).val)}${listingPrice(r).unit}</span><span>📐 ${r.size}m²</span></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+            <a class="btn btn-ghost btn-xs" href="#/phong/${r.id}">👁️ Xem</a>
+            <button class="btn btn-primary btn-xs" data-confirm-r="${r.id}">✓ Còn trống</button>
+            <button class="btn btn-ghost btn-xs" data-toggle-r="${r.id}">${r.status === "hidden" ? "Hiện lại" : "Tạm ẩn"}</button>
+            ${r.id.startsWith("cu") || r.id.startsWith("ru") ? `<button class="btn btn-ghost btn-xs" style="color:var(--red-600)" data-del-r="${r.id}">🗑️</button>` : ""}
+          </div>
+        </div>
+      </div>`;
+    }).join("")}</div>` : `<div class="card empty"><h3>Bạn chưa đăng tin nào</h3><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="#/dang-tin/cho-thue">🏠 Đăng tin Cho thuê</a><a class="btn btn-yellow btn-sm" href="#/dang-tin/o-ghep">🤝 Đăng tin Ở ghép</a></div></div>`;
+    $$("[data-confirm-r]").forEach(b => b.onclick = () => { const id = b.dataset.confirmR, mods = store.get("listingMods", {}); mods[id] = { ...(mods[id] || {}), confirm: 0 }; store.set("listingMods", mods); toast("✓ Đã cập nhật 'Còn trống hôm nay'!"); pageAccount(); });
+    $$("[data-toggle-r]").forEach(b => b.onclick = () => { const id = b.dataset.toggleR, cur = getAllListings().find(x => x.id === id), nextSt = cur?.status === "hidden" ? "approved" : "hidden"; const mods = store.get("listingMods", {}); mods[id] = { ...(mods[id] || {}), status: nextSt }; store.set("listingMods", mods); toast("Đã cập nhật hiển thị tin."); pageAccount(); });
+    $$("[data-del-r]").forEach(b => b.onclick = () => { store.set("userListings", store.get("userListings", []).filter(x => x.id !== b.dataset.delR)); toast("Đã xóa tin."); pageAccount(); });
+  } else if (accTab === "viewreqs" && isHost()) {
+    body.innerHTML = viewReqs.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Tin cho thuê</th><th>Khách hẹn xem</th><th>Thời gian & Ghi chú</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>${viewReqs.map(v => {
+        const rmItem = getAllListings().find(x => x.id === v.listingId);
+        return `<tr><td><a href="#/phong/${v.listingId}"><b>${esc(rmItem?.title || v.listingId)}</b></a></td><td><b>${esc(v.fromName)}</b><div class="xs muted">📞 ${esc(v.phone)}</div></td><td><b>${esc(v.when)}</b><div class="xs muted">${esc(v.note || "–")}</div></td><td>${v.status === "confirmed" ? '<span class="badge b-room">✓ Đã duyệt lịch</span>' : v.status === "declined" ? '<span class="badge b-basic">Đã từ chối</span>' : '<span class="badge b-field">⏳ Chờ xác nhận</span>'}</td>
+          <td style="white-space:nowrap">${v.status === "pending" ? `<button class="btn btn-primary btn-xs" data-vr="confirmed|${v.id}">✓ Xác nhận</button> <button class="btn btn-ghost btn-xs" data-vr="declined|${v.id}">Huỷ</button>` : '<span class="xs muted">Đã xử lý</span>'}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<div class="card empty"><h3>Chưa có yêu cầu hẹn xem phòng nào</h3></div>`;
+    $$("[data-vr]").forEach(b => b.onclick = () => { const [st, id] = b.dataset.vr.split("|"), list = getViewReqs(), it = list.find(x => x.id === id); if (it) { it.status = st; saveViewReqs(list); toast("✓ Đã cập nhật lịch hẹn xem!"); pageAccount(); } });
+  } else if (accTab === "saved") {
+    body.innerHTML = savedListings.length ? `<div class="grid g2">${savedListings.map(roomCard).join("")}</div>` : `<div class="card empty"><h3>Chưa lưu tin nào</h3></div>`;
+    bindCardActions(body);
+  } else if (accTab === "bookings") {
+    body.innerHTML = bookings.length ? `<div class="grid g2">${bookings.map(bk => `<div class="card card-pad"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="badge b-verified">${bk.id}</span><span class="badge b-room">✓ Đã đặt</span></div><h3>${esc(bk.title)}</h3><div class="small muted">${esc(bk.partner)} · <b>${vnd(bk.price)}</b></div><div class="xs muted">📅 ${esc(bk.when)} · 📍 ${esc(bk.addr)}</div><button class="btn btn-ghost btn-xs" style="margin-top:9px;color:var(--red-600)" data-cbk="${bk.id}">Huỷ</button></div>`).join("")}</div>` : `<div class="card empty"><h3>Chưa đặt dịch vụ nào</h3><a class="btn btn-primary btn-sm" href="#/dich-vu">Xem dịch vụ</a></div>`;
+    $$("[data-cbk]").forEach(b => b.onclick = () => { saveBookings(getBookings().filter(x => x.id !== b.dataset.cbk)); pageAccount(); });
+  }
+}
+
+/* =========================================================
+   CHỨC NĂNG 9: HỖ TRỢ KHÁCH HÀNG & TRUNG TÂM AN TOÀN
+   ========================================================= */
+let supTab = "safety";
+function pageSupport() {
+  const inc = store.get("incident"), move = store.get("moveIn"), safeLog = store.get("safeLog", []), tickets = getTickets();
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toLocaleDateString("vi-VN"); };
+  const steps = [["B1. Tiếp nhận", "Khẩn ≤2h, thường ≤48h."], ["B2. Ngăn chặn", "Tạm ẩn tin / khóa tạm tài khoản."], ["B3. Xác minh", "Đối chiếu nhật ký, hòa giải."], ["B4. Hỗ trợ", "Gợi ý chỗ ở mới, cung cấp log."], ["B5. Lưu vết", "Cập nhật Blacklist."]];
+
+  app.innerHTML = `<div class="container page-head"><div class="toolbar" style="margin-bottom:6px">
+    <div><span class="eyebrow">🎧 CSKH & Bảo vệ 8h–22h</span><h1 style="font-size:1.95rem;margin-bottom:0">Trung tâm Hỗ trợ & An toàn HOMIE</h1></div>
+    <div class="tabs">
+      <button class="${supTab === "safety" ? "on" : ""}" data-stab="safety">🛡️ An toàn</button>
+      <button class="${supTab === "ticket" ? "on" : ""}" data-stab="ticket">🎧 Phản ánh (${tickets.length})</button>
+      <button class="${supTab === "faq" ? "on" : ""}" data-stab="faq">❓ FAQ</button>
+    </div>
+  </div></div><div class="container" style="padding-bottom:70px" id="supBody"></div>`;
+  $$("[data-stab]").forEach(b => b.onclick = () => { supTab = b.dataset.stab; pageSupport(); });
+  const body = $("#supBody");
+
+  if (supTab === "safety") {
+    body.innerHTML = `<div style="display:grid;gap:20px">
+      <div class="safe-hero"><div><span class="eyebrow" style="background:rgba(255,255,255,.16);color:#ffd85c">🛡️ Đồng hành mọi bước</span><h2>Không bỏ rơi bạn sau khi gặp mặt hay dọn vào.</h2><p>Đi xem phòng? Bấm nút khi bạn đã về an toàn. HOMIE nhắc bạn & người thân nếu quá giờ hẹn.</p><p class="small">${safeLog.length ? `Lần bấm gần nhất: <b>${new Date(safeLog[safeLog.length - 1]).toLocaleString("vi-VN")}</b>` : "Bạn chưa có lịch gặp mặt nào."}</p><button class="btn btn-yellow btn-sm" id="planMeet">📅 Lên lịch gặp & chia sẻ</button></div><button class="safe-btn" id="safeBtn">✓<br>TÔI ĐÃ<br>AN TOÀN</button></div>
+      <div class="grid g2">
+        <div class="card card-pad"><h3>📍 Quy tắc xem phòng an toàn</h3><ul class="ul-check" style="margin:0"><li>Gặp vào ban ngày, nơi công cộng hoặc đi cùng bạn bè</li><li>Chia sẻ giờ & địa chỉ cho người thân qua HOMIE</li><li>Không chuyển cọc trước khi xem phòng & ký hợp đồng</li><li>Bấm “Tôi đã an toàn” sau khi kết thúc buổi hẹn</li></ul></div>
+        <div class="card card-pad"><h3>🏠 Đồng hành sau dọn vào</h3>${move ? `<div class="timeline"><div class="tl"><div class="when">${new Date(move).toLocaleDateString("vi-VN")}</div><div class="what"><b>Ngày dọn vào</b>Đã lưu thỏa thuận.</div></div><div class="tl"><div class="when">${addDays(move, 7)}</div><div class="what"><b>D+7 · Hỏi thăm</b>Đánh giá nhanh.</div></div><div class="tl"><div class="when">${addDays(move, 30)}</div><div class="what"><b>D+30 · Đánh giá 2 chiều</b>Ghi Lý lịch tín nhiệm.</div></div></div><button class="btn btn-ghost btn-sm" id="mediate">🤝 Yêu cầu hòa giải (≤48h)</button>` : `<p class="small muted">Kích hoạt mốc D+7 và D+30 khi bạn chính thức dọn vào.</p><button class="btn btn-primary btn-sm" id="moveIn">🏠 Tôi đã dọn vào</button>`}</div>
+      </div>
+      <div class="card card-pad"><div class="toolbar"><div><h3 style="margin:0">🚨 Quy trình xử lý sự cố 5 bước</h3><p class="xs muted" style="margin:0">Khẩn ≤2h · Thường ≤48h</p></div><button class="btn btn-danger btn-sm" id="reportBtn">🚩 Báo cáo sự cố</button></div>
+        ${inc ? `<div class="insight ${inc.khan ? "bad" : "warn"}"><span class="ii">${inc.khan ? "🔴" : "🟡"}</span><div><b>Mã ${esc(inc.id || "HM-NEW")} đang xử lý</b> · ${fmtTime(inc.at)}</div></div>` : ""}
+        <div class="incident-steps">${steps.map((s, i) => `<div class="inc ${inc && i < inc.step ? "on" : ""}"><b>${s[0]}</b>${s[1]}</div>`).join("")}</div>
+      </div>
+    </div>`;
+    $("#safeBtn").onclick = () => { safeLog.push(Date.now()); store.set("safeLog", safeLog); toast("💚 Đã ghi nhận bạn an toàn!"); pageSupport(); };
+    $("#planMeet").onclick = () => { modal(`<h3>📅 Lên lịch gặp xem phòng</h3><div class="field"><label>Thời gian</label><input class="input" type="datetime-local" id="mtTime"></div><div class="field"><label>Địa điểm</label><input class="input" id="mtPlace" placeholder="Quán cafe gần khu trọ"></div><button class="btn btn-primary btn-block" id="mtOk">Lưu lịch hẹn</button>`); $("#mtOk").onclick = () => { if (!$("#mtTime").value) return toast("Chọn thời gian."); closeModal(); toast("✓ Đã lưu lịch hẹn an toàn!"); }; };
+    const mi = $("#moveIn"); if (mi) mi.onclick = () => { store.set("moveIn", Date.now()); toast("🏠 Đã kích hoạt D+7 & D+30!"); pageSupport(); };
+    const md = $("#mediate"); if (md) md.onclick = () => toast("🤝 Đã gửi yêu cầu hòa giải (≤48h)!");
+    $("#reportBtn").onclick = () => reportModal(null);
+  } else if (supTab === "ticket") {
+    body.innerHTML = `<div class="grid g2"><form class="card card-pad" id="supForm"><h3>📩 Gửi phản ánh / yêu cầu hỗ trợ</h3>
+      <div class="field"><label>Chủ đề</label><select class="input" id="tkCat"><option>Hỗ trợ tài khoản & xác thực</option><option>Phản ánh tin sai giá / sai nguồn đăng</option><option>Hòa giải ở ghép</option><option>Phản ánh đối tác dịch vụ</option></select></div>
+      <div class="field"><label>Mức độ</label><select class="input" id="tkPri"><option value="thuong">🟡 Thường (≤48h)</option><option value="khan">🔴 Khẩn cấp (≤2h)</option></select></div>
+      <div class="field"><label>Tiêu đề *</label><input class="input" id="tkSub" required></div>
+      <div class="field"><label>Nội dung *</label><textarea class="input" id="tkDet" rows="3" required></textarea></div>
+      <button class="btn btn-primary" type="submit">📨 Gửi yêu cầu</button></form>
+      <div class="card card-pad"><h3>📋 Ticket đã gửi (${tickets.length})</h3>${tickets.map(t => `<div class="review"><div class="rv-head"><span>${t.priority === "khan" ? "🔴" : "🟡"} ${esc(t.id)} · ${esc(t.subject)}</span>${t.status === "resolved" ? '<span class="badge b-room">✓ Xong</span>' : `<span class="badge b-field">B${t.step}/5</span>`}</div><p class="xs muted" style="margin:4px 0 0">${esc(t.detail)}</p></div>`).join("")}</div>
+    </div>`;
+    $("#supForm").onsubmit = e => { e.preventDefault(); const id = "HM-" + Math.floor(3000 + Math.random() * 6900), l = getTickets(); l.unshift({ id, type: "support", priority: $("#tkPri").value, target: $("#tkCat").value, user: ME?.name || "Khách", subject: $("#tkSub").value.trim(), detail: $("#tkDet").value.trim(), status: "open", step: 1, at: Date.now() }); saveTickets(l); toast(`✓ Đã tạo mã <b>${id}</b>!`); pageSupport(); };
+  } else {
+    body.innerHTML = `<div style="max-width:860px;margin:0 auto">${FAQS.map((f, i) => `<div class="faq-item ${i === 0 ? "open" : ""}"><button class="faq-q" type="button"><span><span class="badge b-verified" style="margin-right:8px">${esc(f.cat)}</span>${esc(f.q)}</span><span>▾</span></button><div class="faq-a">${esc(f.a)}</div></div>`).join("")}</div>`;
+    $$(".faq-q").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
+  }
+}
+
+/* =========================================================
+   CHỨC NĂNG 10: QUẢN TRỊ HỆ THỐNG – BẢO VỆ PHÂN QUYỀN ADMIN
+   ========================================================= */
+let admTab = "overview", admListFilter = "";
+function pageAdmin() {
+  // ROUTE GUARD: Chặn tuyệt đối Khách, Thành viên và Chủ trọ!
+  if (!isAdmin()) {
+    app.innerHTML = `<div class="container" style="padding:56px 0 80px">
+      <div class="card card-pad center" style="max-width:540px;margin:0 auto;padding:42px 28px;border-color:#fecdd3">
+        <div style="font-size:3.2rem;margin-bottom:10px">🔒</div>
+        <span class="badge b-warn" style="margin-bottom:10px">403 · Hạn chế truy cập</span>
+        <h1>Khu vực chỉ dành cho Quản trị viên</h1>
+        <p class="muted small">${ME
+          ? `Bạn đang đăng nhập với quyền <b>${ROLE_META[getRole()].label}</b>, không có quyền truy cập trang Quản trị hệ thống.`
+          : "Trang này được ẩn khỏi người dùng thường. Vui lòng đăng nhập bằng tài khoản Quản trị viên (Admin) để tiếp tục."}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+          <button class="btn btn-danger" id="guardAdminLogin">🔑 Đăng nhập Admin</button>
+          <a class="btn btn-ghost" href="#/">← Về trang chủ</a>
+        </div>
+        <p class="xs muted" style="margin:14px 0 0">Demo: <code>admin@homie.vn</code> / <code>admin123</code></p>
+      </div>
+    </div>`;
+    $("#guardAdminLogin").onclick = () => openAuthModal("login", "Chọn <b>Quản trị viên (Admin)</b> hoặc nhập <code>admin@homie.vn</code> / <code>admin123</code>.");
+    return;
+  }
+
+  const listings = getAllListings(), profiles = getProfiles(), landlords = getLandlords(), tickets = getTickets(), services = getServices(), bookings = getBookings();
+  const pendingRooms = listings.filter(r => r.status === "pending").length;
+  const openTickets = tickets.filter(t => t.status !== "resolved").length;
+
+  app.innerHTML = `<div class="container" style="padding:26px 0 70px">
+    <div class="dash-head">
+      <div><span class="eyebrow" style="background:rgba(255,255,255,.18);color:#ffd85c;margin-bottom:6px">⚙️ HOMIE Admin Panel</span>
+        <h1 style="font-size:1.8rem">Quản trị hệ thống & Kiểm duyệt QC</h1>
+        <div class="muted small">Phiên đăng nhập: <b>${esc(ME.email)}</b> · Quản lý tin Cho thuê, tin Ở ghép, Chủ trọ/Môi giới, Thành viên & Báo cáo.</div>
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn btn-white btn-sm" id="admSwitch">🔁 Đổi vai trò</button><button class="btn btn-glass btn-sm" id="admOut">Đăng xuất</button></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="card kpi"><div class="kl">Tin Cho thuê / Ở ghép</div><div class="kv">${listings.filter(x => x.mode === "cho-thue").length} / ${listings.filter(x => x.mode === "o-ghep").length}</div><div class="ks" style="color:${pendingRooms ? "var(--orange-500)" : "var(--green-600)"}">${pendingRooms ? `⏳ ${pendingRooms} tin chờ duyệt` : "✓ Đã duyệt 100%"}</div></div>
+      <div class="card kpi"><div class="kl">Thành viên / Đối tác</div><div class="kv">${profiles.length} / ${landlords.length}</div><div class="ks">Chủ trọ, quản lý & môi giới</div></div>
+      <div class="card kpi"><div class="kl">Báo cáo / Ticket</div><div class="kv">${openTickets} / ${tickets.length}</div><div class="ks" style="color:${openTickets ? "var(--red-600)" : "var(--green-600)"}">${openTickets} ca đang mở</div></div>
+      <div class="card kpi"><div class="kl">Đối tác dịch vụ</div><div class="kv">${services.filter(s => s.status === "active").length} / ${services.length}</div><div class="ks">${bookings.length} đơn đã đặt</div></div>
+    </div>
+    <div class="toolbar"><div class="tabs">
+      <button class="${admTab === "overview" ? "on" : ""}" data-admtab="overview">📊 Tổng quan</button>
+      <button class="${admTab === "listings" ? "on" : ""}" data-admtab="listings">🏠 Duyệt tin (${listings.length})</button>
+      <button class="${admTab === "users" ? "on" : ""}" data-admtab="users">👥 Tài khoản (${profiles.length + landlords.length})</button>
+      <button class="${admTab === "tickets" ? "on" : ""}" data-admtab="tickets">🚨 Báo cáo (${openTickets})</button>
+      <button class="${admTab === "partners" ? "on" : ""}" data-admtab="partners">🛠️ Dịch vụ (${services.length})</button>
+    </div></div>
+    <div id="admBody"></div>
+  </div>`;
+
+  $("#admSwitch").onclick = () => openAuthModal("login");
+  $("#admOut").onclick = logout;
+  $$("[data-admtab]").forEach(b => b.onclick = () => { admTab = b.dataset.admtab; pageAdmin(); });
+  const body = $("#admBody");
+
+  if (admTab === "overview") {
+    const week = [["T2", 46], ["T3", 62], ["T4", 55], ["T5", 78], ["T6", 94], ["T7", 118], ["CN", 104]];
+    body.innerHTML = `<div class="grid g2">
+      <div class="card card-pad"><h3>📈 Lượt kết nối & xem tin 7 ngày</h3><div class="chart-bars">${week.map(([d, v]) => `<div class="cb-col"><span class="cb-val">${v}</span><div class="cb-bar" style="height:${Math.round(v / 125 * 120)}px"></div><small>${d}</small></div>`).join("")}</div></div>
+      <div class="card card-pad"><h3>🏘️ Phân bổ nguồn đăng tin</h3><div style="display:grid;gap:12px;margin-top:12px">${Object.entries(POSTER_TYPES).map(([k, v]) => { const cnt = listings.filter(r => r.posterType === k).length; return barRow(`${v.icon} ${v.short} (${cnt})`, Math.round(cnt / listings.length * 100)); }).join("")}</div></div>
+      <div class="card card-pad" style="grid-column:1/-1"><h3>📢 Thanh thông báo toàn website</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><input class="input" id="admAnn" value="${esc(store.get("announcement", SEED_ANNOUNCEMENT))}" style="flex:1;min-width:260px"><button class="btn btn-primary btn-sm" id="saveAnn">💾 Cập nhật</button></div></div>
+    </div>`;
+    $("#saveAnn").onclick = () => { store.set("announcement", $("#admAnn").value.trim()); sessionStorage.removeItem("homie.annClosed"); renderAnnounce(); toast("✓ Đã cập nhật thông báo!"); };
+  } else if (admTab === "listings") {
+    const shown = listings.filter(r => !admListFilter || r.mode === admListFilter);
+    body.innerHTML = `<div class="tags" style="margin-bottom:12px">
+      <button class="chip ${admListFilter === "" ? "on" : ""}" data-alf="">Tất cả (${listings.length})</button>
+      <button class="chip ${admListFilter === "cho-thue" ? "on" : ""}" data-alf="cho-thue">🔑 Cho thuê (${listings.filter(x => x.mode === "cho-thue").length})</button>
+      <button class="chip ${admListFilter === "o-ghep" ? "on" : ""}" data-alf="o-ghep">🤝 Ở ghép (${listings.filter(x => x.mode === "o-ghep").length})</button>
+    </div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Tin đăng</th><th>Chuyên mục & Nguồn</th><th>Giá & Khu vực</th><th>QC3</th><th>Hành động</th></tr></thead>
+      <tbody>${shown.map(r => { const ps = POSTER_TYPES[r.posterType] || POSTER_TYPES["chu-tro"]; return `<tr>
+        <td><div style="display:flex;align-items:center;gap:10px"><img src="${esc(r.img)}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:8px;flex:none"><div><a href="#/phong/${r.id}"><b>${esc(r.title)}</b></a><div class="xs muted">${r.size}m² · ${r.field ? "📍 Thực địa" : "Chưa thực địa"}</div></div></div></td>
+        <td><span class="badge ${ps.cls}">${ps.icon} ${ps.short}</span><div class="xs muted">${r.mode === "o-ghep" ? "Ở ghép" : "Cho thuê"}</div></td>
+        <td><b>${vnd(listingPrice(r).val)}</b><div class="xs muted">${esc(r.area)}</div></td>
+        <td>${r.status === "approved" ? '<span class="badge b-room">✓ Đã duyệt</span>' : r.status === "pending" ? '<span class="badge b-field">⏳ Chờ duyệt</span>' : '<span class="badge b-basic">Đang ẩn</span>'}</td>
+        <td style="white-space:nowrap">${r.status !== "approved" ? `<button class="btn btn-primary btn-xs" data-lst="approved|${r.id}">✓ Duyệt</button>` : `<button class="btn btn-ghost btn-xs" data-lst="hidden|${r.id}">Ẩn</button>`} <button class="btn btn-ghost btn-xs" data-field="${r.id}">${r.field ? "Bỏ 📍" : "📍 Thực địa"}</button></td>
+      </tr>`; }).join("")}</tbody></table></div>`;
+    $$("[data-alf]").forEach(b => b.onclick = () => { admListFilter = b.dataset.alf; pageAdmin(); });
+    $$("[data-lst]").forEach(b => b.onclick = () => { const [st, id] = b.dataset.lst.split("|"), m = store.get("listingMods", {}); m[id] = { ...(m[id] || {}), status: st }; store.set("listingMods", m); toast("✓ Đã cập nhật QC3!"); pageAdmin(); });
+    $$("[data-field]").forEach(b => b.onclick = () => { const id = b.dataset.field, cur = listings.find(x => x.id === id), m = store.get("listingMods", {}); m[id] = { ...(m[id] || {}), field: !cur.field, video: true }; store.set("listingMods", m); pageAdmin(); });
+  } else if (admTab === "users") {
+    body.innerHTML = `<h3 style="margin-bottom:10px">🏠 Chủ trọ, Quản lý & Môi giới (${landlords.length})</h3>
+    <div class="table-wrap" style="margin-bottom:20px"><table class="data-table"><thead><tr><th>Đối tác</th><th>Phân loại</th><th>Khu vực</th><th>Chính sách phí</th><th>Uy tín</th></tr></thead>
+      <tbody>${landlords.map(l => `<tr><td><div style="display:flex;align-items:center;gap:9px">${avatar(l, "sm")}<a href="#/ho-so/${l.id}"><b>${esc(l.name)}</b></a></div></td><td><span class="badge ${POSTER_TYPES[l.posterType].cls}">${POSTER_TYPES[l.posterType].icon} ${POSTER_TYPES[l.posterType].label}</span></td><td>${esc(l.area)}</td><td class="xs">${esc(l.brokerFee)}</td><td>${stars(l.trust)}</td></tr>`).join("")}</tbody></table></div>
+    <h3 style="margin-bottom:10px">👤 Thành viên tìm phòng & ở ghép (${profiles.length})</h3>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Thành viên</th><th>Trường / Khu vực</th><th>Tín nhiệm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>${profiles.map(p => `<tr><td><div style="display:flex;align-items:center;gap:9px">${avatar(p, "sm")}<a href="#/ho-so/${p.id}"><b>${esc(p.name)}</b></a></div></td><td>${esc(p.job)}<div class="xs muted">${esc(p.area)}</div></td><td>${stars(p.trust)}</td><td>${badges(p)}</td>
+        <td style="white-space:nowrap"><button class="btn btn-ghost btn-xs" data-uver="${p.id}">${isVerified(p) ? "Hạ Cơ bản" : "✓ Verified"}</button> <button class="btn btn-ghost btn-xs" style="color:${p.status === "locked" ? "var(--green-600)" : "var(--red-600)"}" data-ulock="${p.id}">${p.status === "locked" ? "Mở" : "⛔ Khóa"}</button></td></tr>`).join("")}</tbody></table></div>`;
+    $$("[data-uver]").forEach(b => b.onclick = () => { const id = b.dataset.uver, p = profiles.find(x => x.id === id), m = store.get("profileMods", {}); m[id] = { ...(m[id] || {}), tier: isVerified(p) ? "basic" : "verified" }; store.set("profileMods", m); pageAdmin(); });
+    $$("[data-ulock]").forEach(b => b.onclick = () => { const id = b.dataset.ulock, p = profiles.find(x => x.id === id), m = store.get("profileMods", {}); m[id] = { ...(m[id] || {}), status: p.status === "locked" ? "active" : "locked" }; store.set("profileMods", m); pageAdmin(); });
+  } else if (admTab === "tickets") {
+    body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Mã</th><th>Nội dung</th><th>Người gửi</th><th>Trạng thái</th><th>Xử lý</th></tr></thead>
+      <tbody>${tickets.map(t => `<tr><td><b>${esc(t.id)}</b></td><td>${t.priority === "khan" ? '<span class="badge b-warn">🔴 KHẨN</span>' : '<span class="badge b-basic">🟡 Thường</span>'} <b>${esc(t.subject)}</b><div class="xs muted">${esc(t.detail)}</div></td><td>${esc(t.user)}</td><td>${t.status === "resolved" ? '<span class="badge b-room">✓ Xong</span>' : `<span class="badge b-field">B${t.step}/5</span>`}</td>
+        <td style="white-space:nowrap">${t.status !== "resolved" ? `<button class="btn btn-ghost btn-xs" data-tstep="${t.id}">Tiến →</button> <button class="btn btn-primary btn-xs" data-tsolve="${t.id}">✓ Xong</button>` : '<span class="xs muted">Đóng</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+    $$("[data-tstep]").forEach(b => b.onclick = () => { const l = getTickets(), t = l.find(x => x.id === b.dataset.tstep); if (t) { t.step = Math.min(5, (t.step || 1) + 1); t.status = t.step >= 5 ? "resolved" : "processing"; saveTickets(l); pageAdmin(); } });
+    $$("[data-tsolve]").forEach(b => b.onclick = () => { const l = getTickets(), t = l.find(x => x.id === b.dataset.tsolve); if (t) { t.step = 5; t.status = "resolved"; saveTickets(l); pageAdmin(); } });
+  } else if (admTab === "partners") {
+    body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Đối tác</th><th>Nhóm</th><th>Giá</th><th>Đánh giá</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>${services.map(s => `<tr><td><div style="display:flex;align-items:center;gap:9px"><img src="${esc(s.img)}" alt="" style="width:52px;height:38px;object-fit:cover;border-radius:7px"><div><b>${esc(s.name)}</b><div class="xs muted">${esc(s.title)}</div></div></div></td><td>${SERVICE_CATS[s.cat].label}</td><td><b>${vnd(s.price)}</b></td><td>${stars(s.rating)}</td><td>${s.status === "active" ? '<span class="badge b-room">✓ Hoạt động</span>' : '<span class="badge b-warn">Tạm ẩn</span>'}</td><td><button class="btn btn-ghost btn-xs" data-svtog="${s.id}">${s.status === "active" ? "Tạm ẩn" : "Mở lại"}</button></td></tr>`).join("")}</tbody></table></div>`;
+    $$("[data-svtog]").forEach(b => b.onclick = () => { const l = getServices(), s = l.find(x => x.id === b.dataset.svtog); if (s) { s.status = s.status === "active" ? "hidden" : "active"; if (s.status === "active" && s.rating < 3.5) s.rating = 4.0; saveServices(l); pageAdmin(); } });
+  }
+}
+
+/* =========================================================
+   SO SÁNH TỐI ĐA 3 CHỖ Ở & TRỢ LÝ AI HOMIE
+   ========================================================= */
+function openCompareModal() {
+  const items = getCompareIds().map(id => getAllListings().find(r => r.id === id)).filter(Boolean);
+  if (!items.length) return toast("Bấm nút ⚖️ trên thẻ tin để chọn chỗ ở so sánh.");
+  const rows = [
+    ["Chuyên mục & Nguồn", r => { const ps = POSTER_TYPES[r.posterType] || POSTER_TYPES["chu-tro"]; return `<span class="badge ${ps.cls}">${ps.icon} ${ps.short}</span>`; }],
+    ["Giá thuê", r => `<b style="color:var(--blue-700)">${vnd(listingPrice(r).val)}</b><div class="xs muted">${listingPrice(r).unit}</div>`],
+    ["Diện tích / Đơn giá", r => `<b>${r.size}m²</b><div class="xs muted">${vnd(Math.round(r.rent / r.size))}/m²</div>`],
+    ["Khu vực", r => `${esc(r.area)}<div class="xs muted">${esc(r.near)}</div>`],
+    ["Điện / Nước", r => `⚡ ${esc(r.fees?.elec || "3.5k")}<br>💧 ${esc(r.fees?.water || "18k")}`],
+    ["Tiền cọc", r => vnd(r.deposit)],
+    ["Tiện nghi", r => r.amen.slice(0, 5).join(", ")],
+  ];
+  modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0;font-size:1.3rem">⚖️ So sánh ${items.length} chỗ ở</h2><button class="btn btn-ghost btn-xs" id="clearCmp">Xóa tất cả</button></div>
+  <div class="table-wrap"><table class="data-table" style="min-width:560px">
+    <thead><tr><th>Tiêu chí</th>${items.map(r => `<th style="min-width:190px;text-transform:none"><div style="position:relative;height:96px;border-radius:10px;overflow:hidden;margin-bottom:6px"><img src="${esc(r.img)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div><a href="#/phong/${r.id}" data-close style="color:var(--ink);font-size:.82rem;display:block">${esc(r.title)}</a></th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([label, fn]) => `<tr><td><b>${label}</b></td>${items.map(r => `<td>${fn(r)}</td>`).join("")}</tr>`).join("")}</tbody>
+  </table></div>`, true);
+  $("#clearCmp").onclick = () => { store.set("compare", []); updateCompareDock(); closeModal(); router(); };
+}
+
+function initAiDrawer() {
+  const drawer = $("#aiDrawer"), body = $("#aiBody"), openBtn = $("#openAiBtn"), closeBtn = $("#closeAiBtn");
+  if (!drawer || !openBtn) return;
+  const msgs = [{ role: "bot", html: `Xin chào 👋 Mình là <b>HOMIE AI</b>! Bạn muốn tìm <b>phòng cho thuê</b> (chính chủ/môi giới) hay <b>phòng ở ghép</b>?` }];
+  const render = () => { body.innerHTML = msgs.map(m => `<div class="ai-msg ${m.role}">${m.html}</div>`).join(""); body.scrollTop = body.scrollHeight; };
+  const reply = q => {
+    const t = q.toLowerCase();
+    if (/cọc|lừa|an toàn/.test(t)) return `🛡️ <b>3 nguyên tắc tránh lừa cọc:</b><br>1. KHÔNG chuyển khoản giữ chỗ trước khi xem phòng trực tiếp.<br>2. Kiểm tra rõ nhãn Chính chủ / Môi giới xác thực & phí công khai.<br>3. Đọc thêm tại <a href="#/cam-nang">Cẩm nang an toàn →</a>`;
+    let list = getPublicListings();
+    if (/ở ghép|ghép/.test(t)) list = list.filter(r => r.mode === "o-ghep");
+    else if (/cho thuê|chính chủ|chủ trọ|môi giới/.test(t)) list = list.filter(r => r.mode === "cho-thue");
+    if (/chính chủ/.test(t)) list = list.filter(r => r.posterType === "chu-tro");
+    if (/nhà.*mặt bằng/.test(t)) list = list.filter(r => r.type === "nha-nguyen-can" || r.type === "mat-bang");
+    else if (/căn hộ|studio/.test(t)) list = list.filter(r => r.type === "can-ho");
+    else if (/nhà nguyên căn/.test(t)) list = list.filter(r => r.type === "nha-nguyen-can");
+    else if (/mặt bằng|cafe|văn phòng/.test(t)) list = list.filter(r => r.type === "mat-bang");
+    if (/nữ/.test(t)) list = list.filter(r => r.gender === "nu" || r.gender === "all");
+    if (/nam/.test(t) && !/nữ/.test(t)) list = list.filter(r => r.gender === "nam" || r.gender === "all");
+    if (/mèo|chó|thú cưng/.test(t)) list = list.filter(r => r.amen.includes("Cho nuôi thú cưng"));
+    const pm = t.match(/(\d+(?:[.,]\d+)?)\s*(tr|triệu)/);
+    if (pm) list = list.filter(r => listingPrice(r).val <= parseFloat(pm[1].replace(",", ".")) * 1e6);
+    if (!list.length) return `Chưa có tin khớp hoàn toàn. Bạn xem thêm tại <a href="#/cho-thue">Cho thuê</a> hoặc <a href="#/o-ghep">Ở ghép</a> nhé!`;
+    return `Tìm thấy <b>${list.length} tin phù hợp</b>:` + list.slice(0, 2).map(r => `
+      <a class="mini-room" href="#/phong/${r.id}" style="margin-top:6px;padding:7px;background:var(--blue-50);border-radius:10px;border:1px solid var(--line)">
+        <img src="${esc(r.img)}" alt="" style="width:62px;height:48px" />
+        <div><b>${esc(r.title)}</b><div class="mr-price">${vnd(listingPrice(r).val)}${listingPrice(r).unit}</div><div class="xs muted">${POSTER_TYPES[r.posterType]?.short} · ${esc(r.area)}</div></div>
+      </a>`).join("");
+  };
+  const ask = txt => { if (!txt.trim()) return; msgs.push({ role: "usr", html: esc(txt) }); render(); setTimeout(() => { msgs.push({ role: "bot", html: reply(txt) }); render(); }, 280); };
+  openBtn.onclick = () => { drawer.hidden = !drawer.hidden; if (!drawer.hidden) { render(); $("#aiIn").focus(); } };
+  closeBtn.onclick = () => { drawer.hidden = true; };
+  $("#aiForm").onsubmit = e => { e.preventDefault(); ask($("#aiIn").value); $("#aiIn").value = ""; };
+  $$("[data-ai]").forEach(b => b.onclick = () => ask(b.dataset.ai));
+  const cb = $("#openCmpBtn"); if (cb) cb.onclick = openCompareModal;
+}
+
+/* ---------------- Đăng ký route & Khởi chạy ---------------- */
+Object.assign(routes, {
+  "dang-tin": pagePostListing,
+  "tin-nhan": pageInbox,
+  "chat": pageChat,
+  "thoa-thuan": pageAgreement,
+  "dich-vu": pageServices,
+  "cam-nang": pageBlog,
+  "tai-khoan": pageAccount,
+  "ho-tro": pageSupport,
+  "an-toan": pageSupport,
+  "quan-tri": pageAdmin,
+});
+
+renderAnnounce();
+renderAuthChrome();
+initAiDrawer();
+updateCompareDock();
+router();

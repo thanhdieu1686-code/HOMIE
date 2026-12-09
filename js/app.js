@@ -376,13 +376,19 @@ $$("[data-foot-area]").forEach(a => a.onclick = () => {
   resetRF();
   RF.area = a.dataset.footArea || "";
 });
-const rentDdTrig = $("#navRentDd .nav-dd-trigger");
-if (rentDdTrig) rentDdTrig.onclick = e => {
-  if (window.innerWidth <= 1180) {
-    e.preventDefault();
-    $("#navRentDd").classList.toggle("open");
-  }
-};
+$$(".nav-dd").forEach(dd => {
+  const trig = $(".nav-dd-trigger", dd);
+  if (trig) trig.onclick = e => {
+    if (window.innerWidth <= 1060) {
+      e.preventDefault();
+      $$(".nav-dd").forEach(other => { if (other !== dd) other.classList.remove("open"); });
+      dd.classList.toggle("open");
+    }
+  };
+});
+
+let heroSlideTimer = null;
+function stopHeroSlides() { if (heroSlideTimer) { clearInterval(heroSlideTimer); heroSlideTimer = null; } }
 
 /* ---------------- Router ---------------- */
 const routes = {
@@ -398,12 +404,16 @@ const routes = {
   "bang-gia": pagePricing,
 };
 function router() {
+  stopHeroSlides();
   const [, name = "", param] = location.hash.replace(/^#/, "").split("/");
   (routes[name] || pageHome)(param);
-  const navKey = name === "an-toan" ? "ho-tro" : (name === "kham-pha" || name === "phong-da-xem") ? "cho-thue" : name === "hop-nha" ? "o-ghep" : name;
+  const moreRoutes = ["dich-vu", "feedback", "cam-nang", "ho-tro", "an-toan"];
+  const navKey = moreRoutes.includes(name) ? "more"
+    : (name === "kham-pha" || name === "phong-da-xem") ? "cho-thue"
+    : name === "hop-nha" ? "o-ghep" : name;
   $$("#nav a[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === navKey));
   $("#nav").classList.remove("open");
-  $("#navRentDd")?.classList.remove("open");
+  $$(".nav-dd").forEach(dd => dd.classList.remove("open"));
   window.scrollTo(0, 0);
   lastScrollY = 0;
   syncTopbarMode();
@@ -869,10 +879,27 @@ function pageHome() {
 
   const fb0 = feedbacks[0], fb1 = feedbacks[1], fb2 = feedbacks[2];
 
+  const heroSlides = [
+    { src: IMG_HERO, label: "Toàn cảnh TP. Thủ Đức · Cụm ĐH" },
+    { src: "assets/images/apt-studio-5.jpg", label: "Căn hộ Studio gỗ sồi · Linh Xuân" },
+    { src: "assets/images/room-loft-1.jpg", label: "Phòng gác gỗ sáng thoáng · QC3" },
+    { src: "assets/images/house-full-6.jpg", label: "Nhà nguyên căn giếng trời · SHTP" },
+  ];
+
   app.innerHTML = `
-  <!-- BAND 1: HERO 100VH TỐI GIẢN · CHỮ HOMIE CỠ LỚN + THANH THỐNG KÊ KÍNH MỜ -->
-  <section class="hero-ed" style="padding-top:110px">
-    <img class="hero-ed-bg" src="${esc(IMG_HERO)}" alt="Toàn cảnh khu đô thị và cụm đại học TP. Thủ Đức" />
+  <!-- BAND 1: HERO 100VH ẢNH ĐỘNG KEN BURNS (ĐỨNG YÊN KHI SHEET TRƯỢT LÊN) -->
+  <section class="hero-ed" id="heroEd">
+    <div class="hero-slides" aria-hidden="true">
+      ${heroSlides.map((s, i) => `
+        <div class="hero-slide ${i === 0 ? "on" : ""}" data-kb="${i}">
+          <img src="${esc(s.src)}" alt="${esc(s.label)}" ${i === 0 ? "" : 'loading="lazy"'} />
+        </div>`).join("")}
+    </div>
+    <div class="hero-atmo" aria-hidden="true">
+      <div class="hero-orb o1"></div>
+      <div class="hero-orb o2"></div>
+      <div class="hero-shimmer"></div>
+    </div>
     <div class="hero-ed-scrim"></div>
 
     <div class="hero-ed-center">
@@ -887,6 +914,13 @@ function pageHome() {
     </div>
 
     <div class="hero-dock-wrap">
+      <div class="hero-slide-bar">
+        <span id="hsLabel">📍 ${esc(heroSlides[0].label)}</span>
+        <div class="hs-dots" id="hsDots">
+          ${heroSlides.map((s, i) => `<button type="button" class="hs-dot ${i === 0 ? "on" : ""}" data-hsi="${i}" aria-label="${esc(s.label)}"></button>`).join("")}
+        </div>
+        <button type="button" class="hs-toggle" id="hsPlayBtn" title="Tạm dừng / tiếp tục ảnh động">⏸</button>
+      </div>
       <div class="hero-dock">
         <div class="hd-brand">
           <b>Phòng trọ & Ở ghép</b>
@@ -1510,6 +1544,36 @@ function pageHome() {
   renderExpand();
   renderBridge();
   renderShareGrid();
+
+  /* --- Chuyển cảnh ảnh động Ken Burns cho banner chính --- */
+  stopHeroSlides();
+  let hsIdx = 0;
+  let hsPaused = false;
+  const setHeroSlide = next => {
+    const heroEl = $("#heroEd");
+    if (!heroEl) { stopHeroSlides(); return; }
+    hsIdx = ((next % heroSlides.length) + heroSlides.length) % heroSlides.length;
+    $$(".hero-slide", heroEl).forEach((el, i) => el.classList.toggle("on", i === hsIdx));
+    $$(".hs-dot", heroEl).forEach((d, i) => {
+      d.classList.remove("on");
+      if (i === hsIdx) { void d.offsetWidth; d.classList.add("on"); }
+    });
+    const lbl = $("#hsLabel");
+    if (lbl) lbl.textContent = "📍 " + heroSlides[hsIdx].label;
+  };
+  const startHeroTimer = () => {
+    stopHeroSlides();
+    if (!hsPaused) heroSlideTimer = setInterval(() => setHeroSlide(hsIdx + 1), 6500);
+  };
+  $$("[data-hsi]").forEach(b => b.onclick = () => { setHeroSlide(+b.dataset.hsi); startHeroTimer(); });
+  const hpb = $("#hsPlayBtn");
+  if (hpb) hpb.onclick = () => {
+    hsPaused = !hsPaused;
+    $("#heroEd")?.classList.toggle("paused", hsPaused);
+    hpb.textContent = hsPaused ? "▶" : "⏸";
+    startHeroTimer();
+  };
+  startHeroTimer();
 
   $("#heroScrollBtn").onclick = () => $("#tim-phong")?.scrollIntoView({ behavior: "smooth" });
   $("#edAiForm").onsubmit = e => { e.preventDefault(); applyAiQuery($("#edAiIn").value); };

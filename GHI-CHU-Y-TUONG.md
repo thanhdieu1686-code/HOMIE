@@ -155,3 +155,39 @@ Tất cả ảnh được lưu trực tiếp trong `Homie-web/assets/images/` đ
    - **Đăng tin 2 luồng tách biệt (`#/dang-tin`):** Chọn rõ **Đăng tin Cho thuê (`#/dang-tin/cho-thue`)** *(kiểm tra quyền Chủ trọ/Môi giới + bắt buộc khai báo phí nếu là Môi giới)* hoặc **Đăng tin Tìm người ở ghép (`#/dang-tin/o-ghep`)** *(tự chia tiền theo đầu người)*.
 5. **Tinh gọn Trang chủ (`#/`):** Tách riêng **Khu vực 1: Tin Cho thuê nổi bật** và **Khu vực 2: Tìm người ở ghép hợp tính**; lược bỏ bảng so sánh đối thủ & lưới 10 chức năng dài dòng (giữ khối 6 cam kết cốt lõi trên nền ảnh thật).
 6. **Kiểm thử tự động đợt 3:** **0 tên đối thủ**, **0 lỗi cú pháp**, **19/19 ảnh cục bộ hợp lệ**, **0 liên kết hỏng**, **52/52 assertion phân quyền RBAC & render trang đạt 100%**.
+
+
+## 7. Đợt nâng cấp 4 – Sao lưu v3, Giao diện Editorial `Stacked Rounded Sheet` & 4 tính năng mới (09/12/2026)
+
+1. **Tạo đầy đủ bản dự phòng v3 trước khi chỉnh sửa:**
+   - **Thư mục dự phòng độc lập:** `..\Homie-web-backup-v3` (26 tệp đầy đủ ảnh & mã nguồn, có thể mở `index.html` trực tiếp để so sánh song song với v4).
+   - **Git branch dự phòng:** `backup/v3-before-editorial-redesign` (commit `da63891`).
+   - **Git tag dự phòng:** `v3-backup` (commit `da63891`).
+2. **Thiết kế lại Trang chủ theo phong cách Editorial `Stacked Rounded Sheet` (`44px`) – giữ đúng bảng màu HOMIE (`#04172B` / `#07243F` xanh than đại dương · `#0F8BEA → #39B8FF` xanh trời · `#F4F8FC` trắng băng · `#FFC928` vàng nắng):**
+   - **Header Glass Pill tự ẩn (`index.html`, `css/style.css`, `js/app.js`):** Trong suốt dạng kính mờ phủ trên Hero ở đầu trang chủ, tự ẩn khi cuộn xuống (`>140px`) và hiện lại khi cuộn lên; menu thả xuống `Cho thuê ▾` kèm lối tắt 4 loại hình & `Phòng đã xem gần đây`. Giữ nguyên phân quyền RBAC (**ẩn hoàn toàn `⚙️ Quản trị`** khỏi Khách / Thành viên / Chủ trọ).
+   - **Hero 100vh tối giản:** Ảnh toàn cảnh TP. Thủ Đức + dòng eyebrow mảnh + chữ **`HOMIE`** cỡ lớn font `Montserrat 900` + thanh thống kê kính mờ ở đáy (toàn bộ số liệu đồng bộ trực tiếp từ dữ liệu thật: số tin QC3, hồ sơ ở ghép, điểm đánh giá trung bình, SLA `≤ 2h`).
+   - **8 dải sheet bo góc `44px` xếp chồng xen kẽ Tối ↔ Sáng:**
+     1. *Sheet Tối (`#tim-phong`):* 4 thẻ phường TP. Thủ Đức · Thanh **Tìm kiếm AI ngôn ngữ tự nhiên** + nút **`📷 Tìm bằng ảnh`** + `Top từ khóa` · Dock trắng **3 nút pill màu** (`Bộ lọc nâng cao` mở nội tuyến, `Tìm theo trường ĐH` tìm nhanh 12 trường, `Tìm theo vị trí & bán kính`) · **Carousel 3 khung ảnh cùng 1 phòng** (trái/giữa nổi/phải, viên giá trắng nổi ở mép trên, mũi tên `< 1 / N >`, bấm ảnh hai bên để đổi góc chụp, thanh chọn phòng trượt ngang bên dưới).
+     2. *Sheet Sáng (`#ve-chung-toi`):* Bố cục bất đối xứng, ảnh `cta-living.jpg`, thẻ KPI tối + chồng avatar, 3 thẻ giá trị đánh số `01–03`.
+     3. *Sheet Tối (`Ký gửi QC3`):* 2 KPI thực tế, ảnh căn hộ `apt-studio-5.jpg`, nút dẫn sang `#/ky-gui`.
+     4. *Sheet Sáng (`Cộng đồng Ở ghép` – tách riêng Cho thuê):* Cầu nối **Matching 2 chiều tương tác** (chặn điểm loại ≤35%) + chuyển tab `Phòng tìm bạn ghép` / `Bạn tìm thuê chung`.
+     5. *Sheet Tối (`Dịch vụ hỗ trợ ≥3,5★`):* 4 thẻ ảnh kính mờ (`Chuyển nhà · Vệ sinh · Sửa chữa · Nội thất`).
+     6. *Sheet Sáng (`Đánh giá cộng đồng – Bento`):* Điểm TB & số lượng đồng bộ, 1 thẻ quote tối lớn + 2 thẻ đánh giá trắng, dẫn sang `#/feedback`.
+     7. *Sheet Tối (`Cẩm nang thuê trọ`):* 1 bài nổi bật lớn + 3 thẻ mini ngang, mở modal đọc ngay.
+     8. *Sheet Sáng (`Tư vấn miễn phí 24/7`):* Hotline `1900 6868` / email + biểu mẫu tư vấn nhanh lưu trực tiếp thành ticket vào `homie.tickets` (xem & xử lý được trong Admin `#/quan-tri`).
+   - **Footer tối liền mạch** dạng sheet cuối trang, bổ sung cụm link nhanh theo phường TP. Thủ Đức & link kín `🔒 Cổng quản trị nội bộ`.
+3. **4 tính năng mới nổi bật (`js/data.js`, `js/app.js`, `js/pages-extra.js`):**
+   - **🎯 Tìm phòng ở giữa (2+ người) – `openMidpointModal()`:** Modal chia 2 cột (sidebar tối + bản đồ TP. Thủ Đức tương tác offline có SVG). Chế độ *1 Địa điểm* & *Ở giữa (2–4 người)* với `+ Thêm người`, tự tính tâm điểm hình học (`★`), vẽ đường nối nét đứt & vòng bán kính `1 / 2 / 3 km`, xếp hạng phòng gần tâm kèm khoảng cách xa nhất tới từng thành viên.
+   - **🤝 Nút `Rủ bạn cùng thuê phòng này (Chia tiền)` trên trang chi tiết Cho thuê (`#/phong/:id`):** Tự nạp tiêu đề, khu vực, trường ĐH, ảnh, giá thuê, diện tích, bảng điện/nước/xe & tiện nghi sang biểu mẫu `#/dang-tin/o-ghep` qua `sessionStorage` (ẩn với tin ở ghép & mặt bằng).
+   - **📷 Tìm phòng bằng ảnh (`Ctrl + V`) & Công tắc `Địa chỉ sau sáp nhập`:** Hỗ trợ kéo thả, chọn tệp, dán trực tiếp từ clipboard (`Ctrl + V`, dọn sạch event listener khi đóng modal), 3 ảnh mẫu thử nhanh + lọc khu vực/giá; công tắc `MERGED_WARDS` chuyển đổi tên phường cũ ↔ sau sáp nhập trên trang chủ, `#/cho-thue` và `#/ky-gui`.
+   - **3 trang mới đầy đủ chức năng:**
+     - `#/feedback` (**Đánh giá cộng đồng**): thanh phân bổ `5→1★`, bộ lọc sao/ảnh/chủ đề, huy hiệu cảm xúc, biểu mẫu gửi đánh giá mới lưu `localStorage`, tab *Chủ trọ & Hỗ trợ viên tiêu biểu*.
+     - `#/ky-gui` (**Ký gửi phòng & nhà**): 3 dự án lấp đầy 100%, quy trình 5 bước, phiếu ký gửi nhanh có công tắc địa chỉ sau sáp nhập lưu `homie.consignments` & hiển thị ngay tab **📋 Ký gửi** trong Admin Panel `#/quan-tri`.
+     - `#/phong-da-xem` (**Phòng đã xem gần đây**): xem lại & xóa lịch sử duyệt phòng.
+4. **Nâng cấp trang chi tiết phòng (`#/phong/:id`):** Nút **`⬇️ Tải ảnh`** ngay trên gallery, **bảng chi phí cố định 4 cột** (`Khoản chi phí | Đơn giá | Chu kỳ tính | Ghi chú`), khối **Tiện ích xung quanh (AI tóm tắt)** thu gọn mặc định 2/8 nhóm, bản đồ vị trí mini nhúng nội tuyến.
+5. **Kiểm thử tự động đợt 4 (`verify_v4.js`):**
+   - **0 tên đối thủ** trên toàn bộ `index.html`, `css/style.css`, `js/*.js`.
+   - **0 lỗi cú pháp** (4/4 tệp JS), **19/19 ảnh cục bộ** tồn tại & khớp chữ thường 100%.
+   - **0 liên kết hash hỏng**, đủ **23/23 route** đăng ký.
+   - **14/14 khung ảnh mới** khóa `overflow: hidden` + `object-fit: cover`, **0 rò rỉ listener `paste`**.
+   - **58/58 assertion** render, phân quyền RBAC (403), carousel, AI query, midpoint 2–4 người, prefill ở ghép, feedback & ký gửi đạt **100%**.

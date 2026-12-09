@@ -209,6 +209,16 @@ function getServices() { return store.get("services", SERVICES_DATA); }
 function saveServices(v) { store.set("services", v); }
 function getBookings() { return store.get("bookings", []); }
 function saveBookings(v) { store.set("bookings", v); }
+function getFeedbacks() { return store.get("feedbacks", SEED_FEEDBACKS); }
+function saveFeedbacks(v) { store.set("feedbacks", v); }
+function getConsignments() { return store.get("consignments", SEED_CONSIGNMENTS); }
+function saveConsignments(v) { store.set("consignments", v); }
+
+let useMergedAddr = !!store.get("mergedAddr", false);
+function setMergedAddr(v) { useMergedAddr = !!v; store.set("mergedAddr", useMergedAddr); }
+function formatArea(area, merged = useMergedAddr) {
+  return (merged && typeof MERGED_WARDS !== "undefined" && MERGED_WARDS[area]) ? MERGED_WARDS[area] : area;
+}
 
 const byId = id => {
   if (id === "me" || (ME && id === ME.id)) return ME || DEMO_ME;
@@ -265,22 +275,55 @@ function listingPrice(r) {
 
 /* ---------------- Toast & Modal ---------------- */
 let toastT;
+let modalCleanup = null;
 function toast(msg) { const t = $("#toast"); t.innerHTML = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3300); }
 function modal(html, wide = false) {
-  const m = $("#modal"); m.innerHTML = `<div class="modal-box ${wide ? "wide" : ""}">${html}</div>`; m.hidden = false;
+  if (modalCleanup) { try { modalCleanup(); } catch {} modalCleanup = null; }
+  const sz = wide === "xl" ? "xl" : wide ? "wide" : "";
+  const m = $("#modal"); m.innerHTML = `<div class="modal-box ${sz}">${html}</div>`; m.hidden = false;
   m.onclick = e => { if (e.target === m || e.target.closest("[data-close]")) closeModal(); };
 }
-function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; }
+function closeModal() {
+  if (modalCleanup) { try { modalCleanup(); } catch {} modalCleanup = null; }
+  const m = $("#modal"); if (m) { m.hidden = true; m.innerHTML = ""; }
+}
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); const d = $("#aiDrawer"); if (d) d.hidden = true; } });
 
-/* ---------------- Thanh thông báo, Banner Admin & Header ---------------- */
+/* ---------------- Thanh thông báo, Banner Admin & Header tự ẩn ---------------- */
+let lastScrollY = 0;
+function syncTopbarMode() {
+  const tb = $("#topbar"), foot = $("#siteFooter");
+  const curRoute = (location.hash.replace(/^#/, "").split("/")[1] || "");
+  const isHome = curRoute === "";
+  document.body.classList.toggle("is-home", isHome);
+  if (foot) foot.classList.toggle("footer-stacked", isHome);
+  if (!tb) return;
+
+  const y = window.scrollY || 0;
+  const ann = $("#announceBar"), adm = $("#adminBanner");
+  const rawTopOffset = (ann && !ann.hidden ? (ann.offsetHeight || 34) : 0) + (adm && !adm.hidden ? (adm.offsetHeight || 32) : 0);
+  tb.style.setProperty("--hero-nav-top", Math.max(0, rawTopOffset - y) + "px");
+
+  const navOpen = $("#nav")?.classList.contains("open");
+  const overHero = isHome && y < 120 && !navOpen;
+  tb.classList.toggle("over-hero", overHero);
+  document.body.classList.toggle("is-home-top", overHero);
+
+  if (y > 140 && y - lastScrollY > 10 && !navOpen) tb.classList.add("nav-hidden");
+  else if (y < lastScrollY - 4 || y <= 140 || navOpen) tb.classList.remove("nav-hidden");
+  lastScrollY = y;
+}
+window.addEventListener("scroll", syncTopbarMode, { passive: true });
+window.addEventListener("resize", syncTopbarMode, { passive: true });
+
 function renderAnnounce() {
   const bar = $("#announceBar");
   const txt = store.get("announcement", SEED_ANNOUNCEMENT);
-  if (!txt || sessionStorage.getItem("homie.annClosed")) { bar.hidden = true; return; }
+  if (!txt || sessionStorage.getItem("homie.annClosed")) { bar.hidden = true; syncTopbarMode(); return; }
   bar.hidden = false;
   bar.innerHTML = `<span>${esc(txt)}</span><button id="closeAnn" title="Ẩn">✕</button>`;
-  $("#closeAnn").onclick = () => { sessionStorage.setItem("homie.annClosed", "1"); bar.hidden = true; };
+  $("#closeAnn").onclick = () => { sessionStorage.setItem("homie.annClosed", "1"); bar.hidden = true; syncTopbarMode(); };
+  syncTopbarMode();
 }
 
 function renderAuthChrome() {
@@ -320,9 +363,26 @@ function renderAuthChrome() {
   if (gs) gs.onclick = () => { if (typeof window.openSavedTab === "function") window.openSavedTab(); else location.hash = "#/tai-khoan"; };
   const lb = $("#topLoginBtn");
   if (lb) lb.onclick = () => openAuthModal("login");
+  syncTopbarMode();
 }
 const renderUserChip = renderAuthChrome;
-$("#burger").onclick = () => $("#nav").classList.toggle("open");
+$("#burger").onclick = () => { $("#nav").classList.toggle("open"); syncTopbarMode(); };
+$$("[data-nav-type]").forEach(a => a.onclick = () => {
+  resetRF();
+  RF.type = a.dataset.navType || "";
+  $("#nav").classList.remove("open");
+});
+$$("[data-foot-area]").forEach(a => a.onclick = () => {
+  resetRF();
+  RF.area = a.dataset.footArea || "";
+});
+const rentDdTrig = $("#navRentDd .nav-dd-trigger");
+if (rentDdTrig) rentDdTrig.onclick = e => {
+  if (window.innerWidth <= 1180) {
+    e.preventDefault();
+    $("#navRentDd").classList.toggle("open");
+  }
+};
 
 /* ---------------- Router ---------------- */
 const routes = {
@@ -340,10 +400,13 @@ const routes = {
 function router() {
   const [, name = "", param] = location.hash.replace(/^#/, "").split("/");
   (routes[name] || pageHome)(param);
-  const navKey = name === "an-toan" ? "ho-tro" : name === "kham-pha" ? "cho-thue" : name === "hop-nha" ? "o-ghep" : name;
-  $$("#nav a").forEach(a => a.classList.toggle("active", a.dataset.nav === navKey));
+  const navKey = name === "an-toan" ? "ho-tro" : (name === "kham-pha" || name === "phong-da-xem") ? "cho-thue" : name === "hop-nha" ? "o-ghep" : name;
+  $$("#nav a[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === navKey));
   $("#nav").classList.remove("open");
+  $("#navRentDd")?.classList.remove("open");
   window.scrollTo(0, 0);
+  lastScrollY = 0;
+  syncTopbarMode();
   updateCompareDock();
   requestAnimationFrame(() => $$(".bar > i").forEach(i => { const w = i.style.width; i.style.width = "0"; requestAnimationFrame(() => (i.style.width = w)); }));
 }
@@ -522,7 +585,7 @@ function roomCard(r) {
           <small>${esc(r.postedAgo || "Mới đăng")}</small>
         </div>
         <h3>${esc(r.title)}</h3>
-        <div class="meta"><span>📍 ${esc(r.area)}</span><span>🎓 ${esc(r.near)}</span></div>
+        <div class="meta"><span>📍 ${esc(formatArea(r.area))}</span><span>🎓 ${esc(r.near)}</span></div>
         <div class="fee-strip">
           <span>⚡ ${esc(fees.elec)}</span>
           <span>💧 ${esc(fees.water)}</span>
@@ -561,51 +624,850 @@ function bindCardActions(root = app) {
 }
 
 /* =========================================================
-   1. TRANG CHỦ GỌN ĐẸP, TÁCH RÕ CHO THUÊ & Ở GHÉP, 0 TÊN ĐỐI THỦ
+   TÌM KIẾM AI TỰ NHIÊN & MODAL TÌM PHÒNG BẰNG ẢNH (CTRL+V)
+   ========================================================= */
+function applyAiQuery(raw) {
+  const q = (raw || "").trim();
+  const t = q.toLowerCase();
+  const isShare = /ở ghép|ghép|share|bạn cùng/.test(t);
+  let area = "", school = "", type = "", max = isShare ? 5000000 : 15000000, amen = [], gender = "", poster = "";
+  const tags = [];
+
+  for (const a of AREAS) {
+    const shortA = a.replace(" (gần KTX)", "").toLowerCase();
+    if (t.includes(shortA)) { area = a; tags.push("📍 " + a); break; }
+  }
+  if (!area && /làng đh|đhqg/.test(t)) { area = "Linh Trung"; tags.push("📍 Linh Trung"); }
+  if (!area && /võ văn ngân/.test(t)) { area = "Bình Thọ"; tags.push("📍 Bình Thọ"); }
+  if (!area && /khu cnc|công nghệ cao/.test(t)) { area = "Tăng Nhơn Phú"; tags.push("📍 Tăng Nhơn Phú"); }
+
+  if (/quốc tế|\biu\b/.test(t)) { school = "ĐH Quốc tế"; tags.push("🎓 ĐH Quốc tế"); }
+  else if (/ngân hàng|\bhub\b/.test(t)) { school = "ĐH Ngân hàng"; tags.push("🎓 ĐH Ngân hàng"); }
+  else if (/spkt|sư phạm kỹ thuật/.test(t)) { school = "ĐH Sư phạm Kỹ thuật"; tags.push("🎓 ĐH SPKT"); }
+  else if (/kinh tế.*luật|\buel\b/.test(t)) { school = "ĐH Kinh tế – Luật"; tags.push("🎓 UEL"); }
+  else if (/bách khoa|\bbk\b/.test(t)) { school = "ĐH Bách Khoa CS2"; tags.push("🎓 Bách Khoa"); }
+  else if (/cntt|\buit\b/.test(t)) { school = "ĐH CNTT (UIT)"; tags.push("🎓 UIT"); }
+  else if (/ktx/.test(t)) { school = "KTX Khu B ĐHQG"; tags.push("🎓 KTX Khu B"); }
+  else if (/khu cnc|công nghệ cao/.test(t)) { school = "Khu Công nghệ cao"; tags.push("🎓 Khu CNC"); }
+
+  if (/nhà.*mặt bằng/.test(t)) { /* giữ tất cả loại */ }
+  else if (/studio|căn hộ|chdv/.test(t)) { type = "can-ho"; tags.push("🏢 Căn hộ"); }
+  else if (/nhà nguyên căn|nhà phố/.test(t)) { type = "nha-nguyen-can"; tags.push("🏡 Nhà nguyên căn"); }
+  else if (/mặt bằng|cafe|shop|văn phòng/.test(t)) { type = "mat-bang"; tags.push("🏪 Mặt bằng"); }
+  else if (/phòng trọ|gác gỗ|gác lửng/.test(t)) { type = "phong-tro"; tags.push("🛏️ Phòng trọ"); }
+
+  if (/chính chủ/.test(t)) { poster = "chu-tro"; tags.push("🏠 Chính chủ"); }
+  else if (/quản lý/.test(t)) { poster = "quan-ly"; tags.push("🏢 Quản lý"); }
+  else if (/môi giới/.test(t)) { poster = "moi-gioi"; tags.push("💼 Môi giới"); }
+
+  if (/máy lạnh/.test(t)) { amen.push("Máy lạnh"); tags.push("❄️ Máy lạnh"); }
+  if (/ban công/.test(t)) { amen.push("Ban công"); tags.push("🌤️ Ban công"); }
+  if (/gác/.test(t)) { amen.push("Gác lửng"); tags.push("🪜 Gác lửng"); }
+  if (/mèo|chó|thú cưng/.test(t)) { amen.push("Cho nuôi thú cưng"); tags.push("🐾 Thú cưng"); }
+
+  const pm = t.match(/(\d+(?:[.,]\d+)?)\s*(tr|triệu)/);
+  if (pm) { max = Math.round(parseFloat(pm[1].replace(",", ".")) * 1e6); tags.push("💰 ≤ " + tr(max)); }
+  if (/nữ/.test(t)) { gender = "nu"; tags.push("👩 Nữ"); }
+  else if (/nam/.test(t)) { gender = "nam"; tags.push("👨 Nam"); }
+
+  if (isShare) {
+    resetSF();
+    Object.assign(SF, { tab: "rooms", q: tags.length ? "" : q, area, school, max: Math.min(5000000, Math.max(1200000, max)), gender });
+    toast(tags.length ? `✨ AI đã lọc Ở ghép: ${tags.join(" · ")}` : `🔎 Đang tìm ở ghép: “${esc(q)}”`);
+    location.hash = "#/o-ghep";
+  } else {
+    resetRF();
+    Object.assign(RF, { q: tags.length ? "" : q, area, school, type, poster, amen, max: Math.min(15000000, Math.max(2000000, max)) });
+    toast(tags.length ? `✨ AI đã lọc Cho thuê: ${tags.join(" · ")}` : `🔎 Đang tìm: “${esc(q)}”`);
+    location.hash = "#/cho-thue";
+  }
+}
+
+function openImageSearchModal() {
+  const samples = [
+    { label: "Gác gỗ sáng thoáng", src: "assets/images/room-loft-1.jpg", hint: "loft" },
+    { label: "Studio gỗ sồi hiện đại", src: "assets/images/apt-studio-5.jpg", hint: "studio" },
+    { label: "Nhà rộng / Ban công", src: "assets/images/house-full-6.jpg", hint: "house" },
+  ];
+  let previewSrc = "";
+  let styleHint = "loft";
+  let fArea = "";
+  let fMax = 15000000;
+
+  const scoreRoom = (r, hint) => {
+    let sc = 78;
+    if (hint === "loft" && (r.type === "phong-tro" || (r.amen || []).includes("Gác lửng"))) sc += 16;
+    if (hint === "studio" && r.type === "can-ho") sc += 17;
+    if (hint === "house" && (r.type === "nha-nguyen-can" || (r.amen || []).includes("Ban công"))) sc += 15;
+    if (r.video) sc += 2;
+    if (r.field) sc += 1;
+    return Math.min(97, sc - ((r.id.charCodeAt(r.id.length - 1) || 0) % 5));
+  };
+
+  modal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+      <div>
+        <span class="eyebrow" style="margin-bottom:4px">✨ AI Visual Match</span>
+        <h2 style="font-size:1.3rem;margin:0">📷 Tìm phòng tương tự bằng hình ảnh</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-xs" data-close>✕ Đóng</button>
+    </div>
+    <p class="small muted" style="margin-bottom:12px">Tải ảnh phòng bạn thích, kéo thả vào khung hoặc bấm <b>Ctrl + V</b> để dán ảnh trực tiếp từ clipboard.</p>
+
+    <div class="img-dropzone" id="imgDz">
+      <div id="imgDzEmpty">
+        <div style="font-size:2rem;margin-bottom:4px">🖼️</div>
+        <b>Kéo thả ảnh vào đây, bấm để chọn file, hoặc nhấn <kbd style="padding:2px 6px;border-radius:6px;background:#fff;border:1px solid var(--line)">Ctrl + V</kbd></b>
+        <div class="xs muted" style="margin-top:4px">Hỗ trợ JPG, PNG, WEBP · Xử lý ngay trên trình duyệt, không lưu ảnh cá nhân</div>
+      </div>
+      <div id="imgDzPrev" hidden></div>
+      <input type="file" id="imgDzFile" accept="image/*" hidden />
+    </div>
+
+    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0">
+      <span class="xs muted" style="font-weight:700">Thử nhanh ảnh mẫu:</span>
+      ${samples.map((s, i) => `<button type="button" class="chip" data-isamp="${i}">📷 ${esc(s.label)}</button>`).join("")}
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px">
+      <div class="field" style="margin:0">
+        <label>Lọc thêm khu vực (tùy chọn)</label>
+        <select class="input" id="isArea">
+          <option value="">Tất cả TP. Thủ Đức</option>
+          ${AREAS.map(a => `<option value="${esc(a)}">${esc(formatArea(a))}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field" style="margin:0">
+        <label>Giá tối đa / tháng</label>
+        <select class="input" id="isMax">
+          <option value="15000000">Mọi mức giá</option>
+          <option value="3000000">≤ 3 triệu</option>
+          <option value="4500000">≤ 4,5 triệu</option>
+          <option value="6500000">≤ 6,5 triệu</option>
+          <option value="10000000">≤ 10 triệu</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="isResults"></div>
+  `, true);
+
+  const renderRes = () => {
+    const box = $("#isResults");
+    if (!box) return;
+    if (!previewSrc) {
+      box.innerHTML = `<div class="xs muted center" style="padding:10px;background:var(--blue-50);border-radius:12px">Chọn hoặc dán 1 tấm ảnh nội thất để HOMIE AI gợi ý các phòng thật gần giống nhất.</div>`;
+      return;
+    }
+    const matched = getPublicListings()
+      .filter(r => (!fArea || r.area === fArea) && listingPrice(r).val <= fMax)
+      .map(r => ({ r, sc: scoreRoom(r, styleHint) }))
+      .sort((a, b) => b.sc - a.sc)
+      .slice(0, 4);
+    if (!matched.length) {
+      box.innerHTML = `<div class="empty" style="padding:18px"><p class="small muted">Không có phòng nào khớp mức giá/khu vực đã chọn. Thử nới bộ lọc nhé!</p></div>`;
+      return;
+    }
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px">
+        <b class="small">🎯 Tìm thấy ${matched.length} phòng thật có phong cách tương đồng</b>
+        <span class="badge b-room">100% ảnh thật QC3</span>
+      </div>
+      <div class="grid g2" style="gap:10px">
+        ${matched.map(({ r, sc }) => {
+          const pr = listingPrice(r);
+          return `<a href="#/phong/${r.id}" data-close class="card" style="display:flex;gap:10px;padding:9px;color:inherit;text-decoration:none;align-items:center;box-shadow:none">
+            <div style="position:relative;width:88px;height:70px;border-radius:11px;overflow:hidden;flex:none"><img src="${esc(r.img)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+            <div style="min-width:0;flex:1">
+              <span class="badge b-verified" style="font-size:.66rem;padding:2px 7px">${sc}% khớp phong cách</span>
+              <b class="small" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px">${esc(r.title)}</b>
+              <div class="xs" style="color:var(--blue-700);font-weight:800">${vnd(pr.val)}${pr.unit}</div>
+              <div class="xs muted">📍 ${esc(formatArea(r.area))} · ${r.size}m²</div>
+            </div>
+          </a>`;
+        }).join("")}
+      </div>`;
+  };
+
+  const setPreview = (src, label, hint = "loft") => {
+    previewSrc = src; styleHint = hint;
+    const emp = $("#imgDzEmpty"), prev = $("#imgDzPrev");
+    if (emp) emp.hidden = true;
+    if (prev) {
+      prev.hidden = false;
+      prev.innerHTML = `<div class="img-dz-preview"><img src="${esc(src)}" alt="Ảnh tìm kiếm"></div><div class="xs muted" style="margin-top:6px"><b>✓ Đang so khớp:</b> ${esc(label)} · (Bấm để đổi ảnh khác)</div>`;
+    }
+    renderRes();
+  };
+
+  const readFile = file => {
+    if (!file || !file.type.startsWith("image/")) return toast("Vui lòng chọn đúng tệp hình ảnh (JPG/PNG/WEBP).");
+    const rd = new FileReader();
+    const nm = (file.name || "Ảnh clipboard").toLowerCase();
+    const hint = /studio|apt|can/.test(nm) ? "studio" : /house|nha/.test(nm) ? "house" : "loft";
+    rd.onload = ev => setPreview(ev.target.result, file.name || "Ảnh dán từ Ctrl+V", hint);
+    rd.readAsDataURL(file);
+  };
+
+  const dz = $("#imgDz"), inp = $("#imgDzFile");
+  dz.onclick = () => inp.click();
+  inp.onchange = e => readFile(e.target.files?.[0]);
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); };
+  dz.ondragleave = () => dz.classList.remove("over");
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); readFile(e.dataTransfer?.files?.[0]); };
+  $$("[data-isamp]").forEach(b => b.onclick = () => {
+    const s = samples[+b.dataset.isamp];
+    $$("[data-isamp]").forEach(x => x.classList.toggle("on", x === b));
+    setPreview(s.src, s.label, s.hint);
+  });
+  $("#isArea").onchange = e => { fArea = e.target.value; renderRes(); };
+  $("#isMax").onchange = e => { fMax = +e.target.value; renderRes(); };
+
+  const onPaste = e => {
+    const items = e.clipboardData?.items || [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith("image/")) {
+        e.preventDefault();
+        readFile(it.getAsFile());
+        toast("📋 Đã nhận ảnh từ Ctrl + V!");
+        return;
+      }
+    }
+  };
+  document.addEventListener("paste", onPaste);
+  modalCleanup = () => document.removeEventListener("paste", onPaste);
+  renderRes();
+}
+
+/* =========================================================
+   1. TRANG CHỦ EDITORIAL – STACKED ROUNDED SHEET (44px)
    ========================================================= */
 let heroDemoId = "p9";
-let homeRentTab = "all";
+let sfFilter = "all";
+let sfRoomIdx = 0;
+let sfPhotoIdx = 0;
+let homeExpand = ""; // "", "adv", "uni"
+let homeShareTab = "rooms"; // "rooms", "people"
 
 function pageHome() {
   const rentals = getRentalListings();
   const shares = getShareListings();
   const allPublic = getPublicListings();
   const profiles = getProfiles().filter(p => p.status !== "locked");
+  const feedbacks = getFeedbacks();
+  const activeServices = getServices().filter(s => s.status === "active");
+  const avgFb = feedbacks.length ? (feedbacks.reduce((s, f) => s + Number(f.stars || 5), 0) / feedbacks.length).toFixed(1) : "5.0";
 
-  const demoA = (ME && ME.a) ? ME : DEMO_ME;
-  const demoChoices = [profiles.find(p => p.id === "p9"), profiles.find(p => p.id === "p1"), profiles.find(p => p.id === "p6")].filter(Boolean);
-  const demoB = demoChoices.find(p => p.id === heroDemoId) || demoChoices[0];
-  const r = Match.compute(demoA, demoB);
-  const isDeal = r.dealbreakers.length > 0;
+  const topAreas = [
+    { area: "Linh Xuân", sub: "UEL · ĐH Quốc tế", img: "assets/images/room-loft-1.jpg" },
+    { area: "Linh Trung", sub: "Làng ĐH · UIT · BK", img: "assets/images/room-balcony-2.jpg" },
+    { area: "Bình Thọ", sub: "Võ Văn Ngân · SPKT", img: "assets/images/room-clean-4.jpg" },
+    { area: "Hiệp Phú", sub: "Vincom · Metro · CNC", img: "assets/images/apt-studio-5.jpg" },
+  ];
+  const areaCount = a => allPublic.filter(r => r.area === a).length;
+  const areaAvg = a => (AREA_PRICE_INDEX.find(x => x.area === a)?.avg || 2.2).toLocaleString("vi-VN");
 
-  const spotlight = rentals.find(x => x.id === "c1") || rentals[0];
-  let rentGrid = rentals.filter(x => homeRentTab !== "all" || x.id !== spotlight?.id);
-  if (homeRentTab === "chu-tro") rentGrid = rentals.filter(x => x.posterType === "chu-tro" || x.posterType === "quan-ly");
-  else if (homeRentTab === "moi-gioi") rentGrid = rentals.filter(x => x.posterType === "moi-gioi");
-  else if (homeRentTab === "video") rentGrid = rentals.filter(x => x.video);
-  rentGrid = rentGrid.slice(0, 4);
-
-  const countRentType = t => rentals.filter(x => x.type === t).length;
-  const recentRooms = getRecentIds().map(id => allPublic.find(x => x.id === id)).filter(Boolean);
-  const newestSide = [...allPublic].sort((a, b) => (a.postedHours || 99) - (b.postedHours || 99)).slice(0, 4);
+  const fb0 = feedbacks[0], fb1 = feedbacks[1], fb2 = feedbacks[2];
 
   app.innerHTML = `
-  <!-- HERO ẢNH NỀN TOÀN CẢNH -->
-  <section class="hero-photo">
-    <div class="container hero-inner">
-      <div class="hero-pill">🏡 Cụm ĐH TP. Thủ Đức · Xác thực 3 lớp · 0 lưu ảnh CCCD</div>
-      <h1>Tìm Chỗ Ở Thật,<br><span class="hl-y">Ghép Bạn Hợp Tính</span> Từ Gốc</h1>
-      <p class="lead">Tách biệt rõ ràng hai nhu cầu: <b>Cho thuê phòng/nhà minh bạch</b> từ chủ trọ & đối tác xác thực, và <b>Tìm bạn ở ghép hợp lối sống</b> qua Chỉ số Hợp Nhà 2 chiều.</p>
-      <div class="hero-actions">
-        <a class="btn btn-white" href="#/cho-thue">🔑 Xem phòng cho thuê</a>
-        <a class="btn btn-yellow" href="#/o-ghep">🤝 Tìm bạn ở ghép</a>
-        <a class="btn btn-glass" href="#/dang-tin">➕ Đăng tin miễn phí</a>
+  <!-- BAND 1: HERO 100VH TỐI GIẢN · CHỮ HOMIE CỠ LỚN + THANH THỐNG KÊ KÍNH MỜ -->
+  <section class="hero-ed" style="padding-top:110px">
+    <img class="hero-ed-bg" src="${esc(IMG_HERO)}" alt="Toàn cảnh khu đô thị và cụm đại học TP. Thủ Đức" />
+    <div class="hero-ed-scrim"></div>
+
+    <div class="hero-ed-center">
+      <div class="hero-ed-eyebrow">Người thật · Phòng thật · Hợp tính từ gốc</div>
+      <h1 class="hero-wordmark">HOMIE</h1>
+      <p class="hero-ed-sub">Tách biệt rõ <b>Cho thuê chỗ ở minh bạch</b> từ chủ trọ xác thực và <b>Tìm bạn ở ghép hợp lối sống</b> qua Chỉ số Hợp Nhà 2 chiều.</p>
+      <div class="hero-ed-pills">
+        <span>✓ 0 ảnh CCCD lưu trữ</span>
+        <span>✓ 5 chốt kiểm duyệt QC</span>
+        <span>✓ Tìm phòng ở giữa 2+ người</span>
+      </div>
+    </div>
+
+    <div class="hero-dock-wrap">
+      <div class="hero-dock">
+        <div class="hd-brand">
+          <b>Phòng trọ & Ở ghép</b>
+          <small>Cụm ĐH TP. Thủ Đức</small>
+        </div>
+        <div class="hd-stats">
+          <div class="hd-stat"><b>${allPublic.length}+</b><small>tin đã duyệt QC3</small></div>
+          <div class="hd-stat"><b>${profiles.length}+</b><small>hồ sơ ở ghép thật</small></div>
+          <div class="hd-stat"><b>${avgFb}★</b><small>${feedbacks.length} đánh giá thực</small></div>
+          <div class="hd-stat"><b>≤ 2h</b><small>xử lý sự cố khẩn</small></div>
+        </div>
+        <div class="hd-ctas">
+          <button type="button" class="btn-dock-white" id="heroScrollBtn">Tìm phòng ngay ↓</button>
+          <a class="btn-dock-glass" href="#/ky-gui">Ký gửi nhà ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2 (SHEET TỐI): KHÁM PHÁ · TÌM KIẾM AI · 3 PILL · CAROUSEL 3 KHUNG ẢNH -->
+  <section class="sheet sheet-dark" id="tim-phong" style="z-index:2">
+    <div class="container">
+      <div class="ed-area-grid">
+        ${topAreas.map(x => `
+          <a href="#/cho-thue" class="ed-area-card" data-qarea="${esc(x.area)}">
+            <img src="${esc(x.img)}" alt="${esc(x.area)}" loading="lazy" />
+            <div>
+              <b>${esc(formatArea(x.area))}</b>
+              <small>${areaCount(x.area)} tin · TB ${areaAvg(x.area)} tr · ${esc(x.sub)}</small>
+            </div>
+            <span class="ed-area-arr">↗</span>
+          </a>`).join("")}
+      </div>
+
+      <p class="center small ed-sub" style="max-width:600px;margin:0 auto">
+        Nguồn phòng được cập nhật & xác thực <b>QC3</b> bởi đội ngũ HOMIE. Minh bạch giá thuê, chi phí cố định và đặt lịch xem trực tuyến.
+      </p>
+
+      <!-- Thanh tìm kiếm AI + Tìm bằng ảnh -->
+      <div class="ai-search-shell">
+        <form class="ai-search-bar" id="edAiForm">
+          <span style="font-size:1.1rem">✨</span>
+          <input id="edAiIn" placeholder="Tìm kiếm bằng AI (VD: Studio gần ĐH Quốc tế dưới 6 triệu, ở ghép nữ ≤ 2,5tr…)" autocomplete="off" />
+          <button type="submit" class="btn-ai-go">Tìm kiếm AI</button>
+          <button type="button" class="btn-img-go" id="edImgSearchBtn">📷 Tìm bằng ảnh</button>
+        </form>
+        <div class="ai-kw-row">
+          <span>↗ Top từ khóa:</span>
+          ${TOP_KEYWORDS.map(kw => `<button type="button" class="ai-kw" data-aikw="${esc(kw)}">${esc(kw)}</button>`).join("")}
+        </div>
+      </div>
+
+      <!-- Dock 3 pill chức năng nổi bật -->
+      <div class="shortcut-dock">
+        <button type="button" class="sc-pill p-adv ${homeExpand === "adv" ? "on" : ""}" id="btnTogAdv">🎛️ Bộ lọc nâng cao</button>
+        <button type="button" class="sc-pill p-uni ${homeExpand === "uni" ? "on" : ""}" id="btnTogUni">🎓 Tìm theo trường Đại học</button>
+        <button type="button" class="sc-pill p-map" id="btnOpenMid">🎯 Tìm theo vị trí & bán kính</button>
+      </div>
+      <div id="edExpandWrap"></div>
+
+      <!-- 3-Frame Spotlight Carousel: 3 ảnh của CÙNG 1 phòng -->
+      <div id="sfCarousel"></div>
+
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px">
+        <a class="btn-dock-white" href="#/cho-thue">Xem tất cả ${rentals.length} phòng cho thuê →</a>
+        <a class="btn-dock-glass" href="#/o-ghep">Khám phá ${shares.length} phòng ở ghép →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3 (SHEET SÁNG): VỀ CHÚNG TÔI / VÌ SAO CHỌN HOMIE -->
+  <section class="sheet sheet-light" id="ve-chung-toi" style="z-index:3">
+    <div class="container">
+      <div class="ed-split-head">
+        <div>
+          <div class="ed-tag-light"><i>HOMIE</i> VỀ CHÚNG TÔI</div>
+          <h2 class="ed-h2" style="margin:0">Vì sao bạn nên<br><span class="hl">lựa chọn HOMIE?</span></h2>
+        </div>
+        <p class="small muted" style="margin:0">
+          Ra đời tại cụm ĐH TP. Thủ Đức, HOMIE giải quyết trọn vẹn hai nỗi lo lớn nhất khi đi thuê nhà: <b>tin đăng mập mờ – rủi ro mất cọc</b> và <b>ở ghép lệch nhịp lối sống</b>. Tất cả tin đều tách rõ chuyên mục và minh bạch chi phí từ ngày đầu.
+        </p>
+      </div>
+
+      <div class="ed-about-grid">
+        <div class="ed-about-photo">
+          <img src="${esc(IMG_CTA)}" alt="Sinh viên sống vui vẻ cùng nhau tại HOMIE" loading="lazy" />
+          <span class="ed-about-cap">🏡 Không gian thật · Kết nối an toàn tại TP. Thủ Đức</span>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div class="ed-kpi-dark">
+            <div class="big">${allPublic.length + profiles.length}+</div>
+            <div>
+              <div class="small" style="font-weight:700;color:#fff">Tin xác thực QC3 & hồ sơ lối sống đang hoạt động</div>
+              <div class="xs" style="color:rgba(214,234,255,.78)">${rentals.length} tin cho thuê · ${shares.length} phòng ở ghép · ${profiles.length} bạn tìm ghép</div>
+              <div class="av-stack">
+                <i style="background:#0f8bea">MA</i>
+                <i style="background:#14a56b">NH</i>
+                <i style="background:#f59e0b">MD</i>
+                <i style="background:#7c3aed">CH</i>
+                <i style="background:#0868b8">+${profiles.length}</i>
+              </div>
+            </div>
+          </div>
+
+          <div class="ed-val-card">
+            <div class="ed-val-thumb"><img src="assets/images/room-loft-1.jpg" alt="Xác thực 3 lớp" loading="lazy" /></div>
+            <div>
+              <h3 style="margin:0 0 2px;font-size:.96rem"><span class="ed-val-num">01</span> Xác thực 3 lớp · 0 lưu CCCD</h3>
+              <p class="xs muted" style="margin:0">OTP + phỏng vấn video 10–15’ đối chiếu trực tiếp (tuyệt đối không lưu ảnh CCCD) + video phòng QC3.</p>
+            </div>
+          </div>
+
+          <div class="ed-val-card">
+            <div class="ed-val-thumb"><img src="assets/images/apt-2br-3.jpg" alt="Hợp tính 2 chiều" loading="lazy" /></div>
+            <div>
+              <h3 style="margin:0 0 2px;font-size:.96rem"><span class="ed-val-num">02</span> Hợp tính 2 chiều từ gốc</h3>
+              <p class="xs muted" style="margin:0">Đo Chỉ số Hợp Nhà trên 8 trục lối sống (trọng số x3) & tự động chặn điểm loại ≤35% nếu xung đột.</p>
+            </div>
+          </div>
+
+          <div class="ed-val-card">
+            <div class="ed-val-thumb"><img src="assets/images/room-clean-4.jpg" alt="Đồng hành sau dọn vào" loading="lazy" /></div>
+            <div>
+              <h3 style="margin:0 0 2px;font-size:.96rem"><span class="ed-val-num">03</span> Đồng hành sau dọn vào</h3>
+              <p class="xs muted" style="margin:0">Chat ẩn SĐT + radar cảnh báo cọc, Thỏa thuận sống chung tự sinh, đánh giá D+7/D+30, khẩn ≤2h.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 4 (SHEET TỐI): KÝ GỬI & CHO THUÊ CÙNG HOMIE -->
+  <section class="sheet sheet-dark" style="z-index:4">
+    <div class="container ed-consign-grid">
+      <div>
+        <span class="ed-tag-dark">🏠 Dành cho Chủ trọ · Quản lý · Môi giới</span>
+        <h2 class="ed-h2">Ký gửi phòng & nhà<br>cùng <span class="hl-y">HOMIE QC3</span></h2>
+        <p class="small ed-sub">Gửi thông tin trong 60 giây — đội ngũ hỗ trợ quay video xác minh thực tế, gắn nhãn minh bạch (<b>Chính chủ / Quản lý / Môi giới</b>) và kết nối khách thuê chất lượng gần cụm ĐH.</p>
+        <div class="grid g2" style="gap:12px;margin:20px 0 24px">
+          <div class="ed-dark-kpi"><b>${CONSIGN_CASES.length}/${CONSIGN_CASES.length}</b><span>Dự án tiêu biểu lấp đầy 100% trong 4–7 ngày</span></div>
+          <div class="ed-dark-kpi"><b>0đ</b><span>Phí khởi tạo tin & gắn nhãn xác thực cơ bản</span></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn-dock-white" href="#/ky-gui">Ký gửi phòng ngay ↗</a>
+          <a class="btn-dock-glass" href="#/dang-tin/cho-thue">➕ Tự đăng tin Cho thuê</a>
+        </div>
+      </div>
+      <div class="ed-consign-photo">
+        <img src="assets/images/apt-studio-5.jpg" alt="Căn hộ Studio ký gửi tại HOMIE" loading="lazy" />
+        <span class="ed-about-cap">✓ Hỗ trợ quay video thực địa · Lọc khách thuê xác thực</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 5 (SHEET SÁNG): CỘNG ĐỒNG Ở GHÉP (TÁCH BIỆT VỚI CHO THUÊ) -->
+  <section class="sheet sheet-light" style="z-index:5">
+    <div class="container">
+      <div class="toolbar" style="margin-bottom:20px">
+        <div>
+          <div class="ed-tag-light"><i>MATCHING</i> CỘNG ĐỒNG Ở GHÉP (TÁCH RIÊNG TIN CHỦ TRỌ)</div>
+          <h2 class="ed-h2" style="margin:0">Chia đôi tiền trọ, <span class="hl">hợp gu lối sống</span></h2>
+          <p class="small muted" style="margin:4px 0 0">Làm bài test 11 câu miễn phí (không bắt buộc đăng nhập) để xem vòng % Hợp Nhà 2 chiều.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-primary btn-sm" href="#/hop-nha">✨ Đo % Hợp Nhà (2 phút)</a>
+          <a class="btn btn-ghost btn-sm" href="#/o-ghep">Mở mục Ở ghép →</a>
+        </div>
       </div>
 
       <!-- Cầu nối Matching 2 chiều tương tác -->
-      <div class="match-bridge-wrap">
+      <div id="mbBridgeBox"></div>
+
+      <div class="toolbar" style="margin-bottom:14px">
+        <div class="tabs">
+          <button type="button" class="${homeShareTab === "rooms" ? "on" : ""}" data-hstab="rooms">🏠 Phòng đang tìm bạn ghép (${shares.length})</button>
+          <button type="button" class="${homeShareTab === "people" ? "on" : ""}" data-hstab="people">👥 Bạn tìm phòng thuê chung (${profiles.length})</button>
+        </div>
+        <a href="#/dang-tin/o-ghep" class="btn btn-yellow btn-xs">➕ Đăng tin tìm bạn ghép</a>
+      </div>
+      <div id="homeShareGrid"></div>
+    </div>
+  </section>
+
+  <!-- BAND 6 (SHEET TỐI): DỊCH VỤ HỖ TRỢ DỌN NHÀ ≥3,5★ -->
+  <section class="sheet sheet-dark" style="z-index:6">
+    <div class="container">
+      <div class="toolbar" style="margin-bottom:24px">
+        <div>
+          <span class="ed-tag-dark">🛠️ Hệ sinh thái dọn nhà · Tự ẩn &lt;3,5★</span>
+          <h2 class="ed-h2" style="margin:0">Dịch vụ hỗ trợ <span class="hl-y">niêm yết giá chuẩn</span></h2>
+          <p class="small ed-sub" style="margin:4px 0 0">${activeServices.length} đối tác đang hoạt động đạt chuẩn ≥3,5★ · Báo giá trước khi làm.</p>
+        </div>
+        <a class="btn-dock-glass" href="#/dich-vu">Xem & Đặt lịch →</a>
+      </div>
+      <div class="grid g4">
+        ${Object.entries(SERVICE_CATS).map(([, v]) => `
+          <a href="#/dich-vu" class="ed-sv-card">
+            <div class="ed-sv-img"><img src="${esc(v.img)}" alt="${esc(v.label)}" loading="lazy" /></div>
+            <div style="padding:15px 16px;display:grid;gap:5px">
+              <span class="xs" style="color:var(--yellow-400);font-weight:700">${v.icon} Đối tác xác minh</span>
+              <h3 style="margin:0;font-size:1.02rem">${esc(v.label)}</h3>
+              <p class="xs ed-sub" style="margin:0">${esc(v.sub)}</p>
+            </div>
+          </a>`).join("")}
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 7 (SHEET SÁNG): ĐÁNH GIÁ CỘNG ĐỒNG (FEEDBACK) BENTO -->
+  <section class="sheet sheet-light" style="z-index:7">
+    <div class="container">
+      <div class="toolbar" style="margin-bottom:24px">
+        <div>
+          <div class="ed-tag-light"><i>${avgFb} ★</i> ĐÁNH GIÁ CỘNG ĐỒNG</div>
+          <h2 class="ed-h2" style="margin:0">Người thật nói gì <span class="hl">về HOMIE?</span></h2>
+          <p class="small muted" style="margin:4px 0 0">Tổng hợp <b>${feedbacks.length}</b> đánh giá xác thực từ sinh viên, người đi làm & chủ trọ TP. Thủ Đức.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="#/feedback">Xem tất cả & Gửi feedback →</a>
+      </div>
+
+      <div class="fb-bento">
+        ${fb0 ? `
+        <div class="fb-hero-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <span class="badge" style="background:rgba(255,201,40,.18);color:var(--yellow-400)">${esc(fb0.mood)} · ${"★".repeat(Math.round(fb0.stars))}</span>
+              <span class="xs" style="opacity:.78">${esc(fb0.date)} · ${esc(fb0.tag)}</span>
+            </div>
+            <blockquote>“${esc(fb0.text)}”</blockquote>
+            ${fb0.img ? `<div class="fb-img-strip"><img src="${esc(fb0.img)}" alt="Ảnh thực tế từ đánh giá" loading="lazy" /></div>` : ""}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar sm" style="background:var(--blue-600)">${esc(initials(fb0.author))}</div>
+              <div><b>${esc(fb0.author)}</b><div class="xs" style="opacity:.78">${esc(fb0.role)}</div></div>
+            </div>
+            ${fb0.roomId ? `<a href="#/phong/${fb0.roomId}" class="btn-dock-glass" style="padding:6px 12px;font-size:.74rem">Xem phòng ↗</a>` : ""}
+          </div>
+        </div>` : ""}
+
+        <div style="display:grid;gap:16px">
+          ${[fb1, fb2].filter(Boolean).map(fb => `
+            <div class="fb-mini">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                <span class="mood-pill">${esc(fb.mood)}</span>
+                <span class="stars small">${"★".repeat(Math.round(fb.stars))}</span>
+              </div>
+              <p class="small" style="margin:0;color:var(--ink)">“${esc(fb.text)}”</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div class="avatar sm" style="background:var(--navy-800)">${esc(initials(fb.author))}</div>
+                  <div><b class="xs" style="display:block">${esc(fb.author)}</b><span class="xs muted">${esc(fb.role)}</span></div>
+                </div>
+                <span class="tag" style="font-size:.69rem">${esc(fb.tag)}</span>
+              </div>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 8 (SHEET TỐI): CẨM NANG & KINH NGHIỆM -->
+  <section class="sheet sheet-dark" style="z-index:8">
+    <div class="container">
+      <div class="toolbar" style="margin-bottom:24px">
+        <div>
+          <span class="ed-tag-dark">📚 Cẩm nang thuê trọ an toàn</span>
+          <h2 class="ed-h2" style="margin:0">Đọc nhanh trước khi <span class="hl-y">đặt cọc</span></h2>
+        </div>
+        <a class="btn-dock-glass" href="#/cam-nang">Xem đủ ${BLOG_POSTS.length} bài →</a>
+      </div>
+
+      <div class="ed-blog-grid">
+        <a href="#/cam-nang" class="ed-blog-feat" data-open-blog="${BLOG_POSTS[0].id}">
+          <img src="${esc(BLOG_POSTS[0].img)}" alt="${esc(BLOG_POSTS[0].title)}" loading="lazy" />
+          <div>
+            <span class="badge" style="background:var(--yellow-500);color:var(--navy-950);margin-bottom:8px">${esc(BLOG_POSTS[0].tag)} · ${esc(BLOG_POSTS[0].readTime)}</span>
+            <h3 style="font-size:1.35rem;margin-bottom:6px">${esc(BLOG_POSTS[0].title)}</h3>
+            <p class="small ed-sub" style="margin:0">${esc(BLOG_POSTS[0].excerpt)}</p>
+          </div>
+        </a>
+        <div style="display:grid;gap:14px">
+          ${BLOG_POSTS.slice(1, 4).map(b => `
+            <a href="#/cam-nang" class="ed-blog-mini" data-open-blog="${b.id}">
+              <div class="ed-blog-mini-img"><img src="${esc(b.img)}" alt="${esc(b.title)}" loading="lazy" /></div>
+              <div>
+                <div class="xs" style="color:var(--yellow-400);font-weight:700;margin-bottom:3px">${esc(b.tag)} · ${esc(b.readTime)}</div>
+                <b class="small" style="display:block;line-height:1.35">${esc(b.title)}</b>
+              </div>
+            </a>`).join("")}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 9 (SHEET SÁNG): TƯ VẤN MIỄN PHÍ 24/7 -->
+  <section class="sheet sheet-light" style="z-index:9">
+    <div class="container ed-contact-grid">
+      <div>
+        <div class="ed-tag-light"><i>24/7</i> HỖ TRỢ TÌM PHÒNG</div>
+        <h2 class="ed-h2">Cần tìm phòng gấp?<br><span class="hl">Để HOMIE tư vấn miễn phí</span></h2>
+        <p class="small muted">Gửi nhu cầu ngân sách, trường học hoặc yêu cầu ký gửi — chuyên viên HOMIE phản hồi nhanh, lọc sẵn danh sách phòng thật khớp tiêu chí và hỗ trợ đặt lịch xem an toàn.</p>
+        <div style="display:grid;gap:10px;margin:18px 0">
+          <div class="ed-val-card" style="padding:12px 16px"><span style="font-size:1.4rem">📞</span><div><div class="xs muted">Hotline hỗ trợ (8h–22h)</div><b>1900 6868 · Miễn phí tư vấn</b></div></div>
+          <div class="ed-val-card" style="padding:12px 16px"><span style="font-size:1.4rem">✉️</span><div><div class="xs muted">Email & xử lý khẩn ≤2h</div><b>hotro@homie.vn</b></div></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-ghost btn-sm" id="footMidBtn">🎯 Tìm phòng ở giữa (2+ người)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="footImgBtn">📷 Tìm phòng bằng ảnh</button>
+        </div>
+      </div>
+
+      <form class="ed-contact-form" id="homeContactForm">
+        <h3 style="color:#fff;margin-bottom:4px">📨 Gửi yêu cầu tư vấn nhanh</h3>
+        <p class="xs" style="color:rgba(214,234,255,.8);margin-bottom:14px">Yêu cầu được lưu trực tiếp vào hệ thống Hỗ trợ & Trung tâm quản trị HOMIE.</p>
+        <div class="form-grid">
+          <div class="field"><label>Họ tên của bạn *</label><input class="input" id="hcName" value="${esc(ME?.name?.replace(/\(.*\)/, "").trim() || "")}" placeholder="VD: Minh Anh" required></div>
+          <div class="field"><label>Số điện thoại *</label><input class="input" id="hcPhone" value="${esc(ME?.phone || "")}" placeholder="09xx xxx xxx" required></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Nhu cầu</label>
+            <select class="input" id="hcNeed">
+              <option value="Tìm phòng cho thuê">🔑 Tìm phòng / căn hộ cho thuê</option>
+              <option value="Tìm bạn ở ghép">🤝 Tìm phòng / bạn ở ghép hợp tính</option>
+              <option value="Ký gửi phòng cho thuê">🏠 Ký gửi phòng / nhà (Chủ trọ)</option>
+              <option value="Tư vấn an toàn / khiếu nại">🛡️ Tư vấn an toàn & hợp đồng</option>
+            </select>
+          </div>
+          <div class="field"><label>Khu vực ưu tiên</label>
+            <select class="input" id="hcArea">${AREAS.map(a => `<option value="${esc(a)}">${esc(formatArea(a))}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="field"><label>Ghi chú (ngân sách, ngày dọn vào…)</label><textarea class="input" id="hcNote" rows="2" placeholder="VD: Cần studio dưới 5tr gần ĐH Quốc tế, dọn vào đầu tháng sau…"></textarea></div>
+        <button type="submit" class="btn btn-yellow btn-block">Gửi yêu cầu tư vấn ngay →</button>
+        <div id="hcDone" class="xs" style="margin-top:10px;color:var(--yellow-400);font-weight:700" hidden></div>
+      </form>
+    </div>
+  </section>`;
+
+  /* --- Render 3-Frame Spotlight Carousel --- */
+  const renderCarousel = () => {
+    const wrap = $("#sfCarousel");
+    if (!wrap) return;
+    let list = allPublic;
+    if (sfFilter === "cho-thue") list = rentals;
+    else if (sfFilter === "o-ghep") list = shares;
+    else if (sfFilter === "chu-tro") list = rentals.filter(x => x.posterType === "chu-tro" || x.posterType === "quan-ly");
+    if (!list.length) list = allPublic;
+    if (sfRoomIdx >= list.length) sfRoomIdx = 0;
+
+    const r = list[sfRoomIdx];
+    const gal = (r.gallery && r.gallery.length >= 3) ? r.gallery : [r.img, "assets/images/room-kitchen.jpg", "assets/images/room-bath.jpg"];
+    sfPhotoIdx = ((sfPhotoIdx % gal.length) + gal.length) % gal.length;
+    const leftIdx = (sfPhotoIdx + 1) % gal.length;
+    const rightIdx = (sfPhotoIdx + 2) % gal.length;
+    const pr = listingPrice(r);
+    const poster = POSTER_TYPES[r.posterType] || POSTER_TYPES["chu-tro"];
+    const pt = PROPERTY_TYPES[r.type] || PROPERTY_TYPES["phong-tro"];
+
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:24px">
+        ${[
+          ["all", `✨ Tất cả (${allPublic.length})`],
+          ["cho-thue", `🔑 Cho thuê (${rentals.length})`],
+          ["o-ghep", `🤝 Ở ghép (${shares.length})`],
+          ["chu-tro", `🏠 Chính chủ / Quản lý`],
+        ].map(([k, lbl]) => `<button type="button" class="ai-kw ${sfFilter === k ? "active-sf" : ""}" style="${sfFilter === k ? "background:#fff;color:var(--navy-950);border-color:#fff;font-weight:800" : ""};padding:6px 13px;font-size:.77rem" data-sff="${k}">${lbl}</button>`).join("")}
+      </div>
+
+      <div class="sf-wrap">
+        <div class="sf-stage">
+          <button type="button" class="sf-side" id="sfLeft" aria-label="Xem ảnh kế tiếp">
+            <img src="${esc(gal[leftIdx])}" alt="Ảnh ${leftIdx + 1} của ${esc(r.title)}" />
+            <span class="sf-side-lbl">📷 Ảnh ${leftIdx + 1} / ${gal.length} · Bấm xem</span>
+          </button>
+
+          <div class="sf-center-wrap">
+            <div class="sf-price-pill">
+              <small>${r.mode === "o-ghep" ? "Giá ở ghép / người" : "Giá thuê mỗi tháng"}</small>
+              <b>${vnd(pr.val)}</b>
+            </div>
+            <div class="sf-center">
+              <img src="${esc(gal[sfPhotoIdx])}" alt="${esc(r.title)}" />
+              <div class="sf-top-bar">
+                <div class="sf-counter">
+                  <button type="button" id="sfPrev" aria-label="Ảnh trước">‹</button>
+                  <span>${sfPhotoIdx + 1} / ${gal.length}</span>
+                  <button type="button" id="sfNext" aria-label="Ảnh sau">›</button>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button type="button" class="act-icon ${isCompared(r.id) ? "cmp-on" : ""}" data-cmp="${r.id}" title="So sánh">⚖️</button>
+                  <button type="button" class="act-icon ${isSaved(r.id) ? "saved" : ""}" data-save="${r.id}" title="Lưu tin">${isSaved(r.id) ? "❤️" : "🤍"}</button>
+                </div>
+              </div>
+              <div class="sf-info">
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                  <span class="badge ${poster.cls}">${poster.icon} ${poster.short}</span>
+                  <span class="badge b-verified">${pt.label} · ${r.size}m²</span>
+                  ${r.video ? '<span class="badge b-room">🎥 Video</span>' : ""}
+                  ${r.field ? '<span class="badge b-field">📍 Thực địa</span>' : ""}
+                </div>
+                <h3>${esc(r.title)}</h3>
+                <div class="xs muted">📍 ${esc(formatArea(r.area))} · 🎓 ${esc(r.near)} · ⚡ ${esc(r.fees?.elec || "3.500đ/kWh")}</div>
+                <div class="sf-info-row">
+                  <div class="tags">${r.amen.slice(0, 3).map(a => `<span class="tag" style="font-size:.69rem;padding:2px 8px">✓ ${esc(a)}</span>`).join("")}</div>
+                  <a href="#/phong/${r.id}" class="btn btn-primary btn-xs" style="border-radius:99px;padding:7px 14px">Xem phòng ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="sf-side" id="sfRight" aria-label="Xem ảnh thứ 3">
+            <img src="${esc(gal[rightIdx])}" alt="Ảnh ${rightIdx + 1} của ${esc(r.title)}" />
+            <span class="sf-side-lbl">📷 Ảnh ${rightIdx + 1} / ${gal.length} · Bấm xem</span>
+          </button>
+        </div>
+
+        <div class="sf-strip-head">
+          <span><b>${String(sfRoomIdx + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}</b> · Chọn phòng để đổi 3 khung ảnh</span>
+          <span class="xs" style="opacity:.78">Bấm ảnh 2 bên hoặc mũi tên ‹ › để xoay góc chụp</span>
+        </div>
+        <div class="sf-strip">
+          ${list.map((it, idx) => {
+            const ip = listingPrice(it);
+            return `<button type="button" class="sf-tab ${idx === sfRoomIdx ? "on" : ""}" data-sfr="${idx}">
+              <div class="sf-tab-thumb"><img src="${esc(it.img)}" alt="" loading="lazy" /></div>
+              <div style="min-width:0">
+                <b>${esc(it.title)}</b>
+                <small>${tr(ip.val)}${it.mode === "o-ghep" ? "/ng" : "/th"} · ${esc(it.area.replace(" (gần KTX)", ""))}</small>
+              </div>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+
+    bindCardActions(wrap);
+    $$("[data-sff]", wrap).forEach(b => b.onclick = () => { sfFilter = b.dataset.sff; sfRoomIdx = 0; sfPhotoIdx = 0; renderCarousel(); });
+    $$("[data-sfr]", wrap).forEach(b => b.onclick = () => { sfRoomIdx = +b.dataset.sfr; sfPhotoIdx = 0; renderCarousel(); });
+    $("#sfPrev").onclick = () => { sfPhotoIdx--; renderCarousel(); };
+    $("#sfNext").onclick = () => { sfPhotoIdx++; renderCarousel(); };
+    $("#sfLeft").onclick = () => { sfPhotoIdx = leftIdx; renderCarousel(); };
+    $("#sfRight").onclick = () => { sfPhotoIdx = rightIdx; renderCarousel(); };
+  };
+
+  /* --- Render inline expandable panels (Bộ lọc nâng cao / Trường ĐH) --- */
+  const advDraft = { mode: "cho-thue", type: "", area: "", max: 15000000, video: false, ownerOnly: false, favOnly: false, amen: [] };
+  let uniKw = "";
+  const renderExpand = () => {
+    const wrap = $("#edExpandWrap");
+    if (!wrap) return;
+    $("#btnTogAdv").classList.toggle("on", homeExpand === "adv");
+    $("#btnTogUni").classList.toggle("on", homeExpand === "uni");
+    if (!homeExpand) { wrap.innerHTML = ""; return; }
+
+    if (homeExpand === "adv") {
+      wrap.innerHTML = `<div class="ed-expand-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <h3 style="margin:0">🎛️ Bộ lọc nâng cao</h3>
+          <label class="switch-row">
+            <input type="checkbox" id="advMerged" ${useMergedAddr ? "checked" : ""}>
+            <span>Hiển thị địa chỉ sau sáp nhập</span>
+            <span class="merged-pill">MỚI</span>
+          </label>
+        </div>
+        <div class="adv-grid">
+          <div class="field" style="margin:0"><label>Chuyên mục</label>
+            <select class="input" id="advMode">
+              <option value="cho-thue" ${advDraft.mode === "cho-thue" ? "selected" : ""}>🔑 Cho thuê (Chủ trọ / Môi giới)</option>
+              <option value="o-ghep" ${advDraft.mode === "o-ghep" ? "selected" : ""}>🤝 Ở ghép (Tìm bạn chia phòng)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0"><label>Loại hình chỗ ở</label>
+            <select class="input" id="advType">
+              <option value="">Tất cả loại hình</option>
+              ${Object.entries(PROPERTY_TYPES).map(([k, v]) => `<option value="${k}" ${advDraft.type === k ? "selected" : ""}>${v.icon} ${v.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field" style="margin:0"><label>Khu vực ${useMergedAddr ? "(sau sáp nhập)" : "(phường cũ)"}</label>
+            <select class="input" id="advArea">
+              <option value="">Tất cả TP. Thủ Đức</option>
+              ${AREAS.map(a => `<option value="${esc(a)}" ${advDraft.area === a ? "selected" : ""}>${esc(formatArea(a))}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:14px 0 10px">
+          <div style="min-width:220px;flex:1">
+            <label class="xs muted" style="font-weight:700;display:block;margin-bottom:4px">Giá tối đa: <b id="advMaxLbl" style="color:var(--blue-700)">${advDraft.max >= 15000000 ? "Mọi mức giá" : "≤ " + vnd(advDraft.max)}</b></label>
+            <input type="range" id="advMax" min="2000000" max="15000000" step="500000" value="${advDraft.max}" style="width:100%">
+          </div>
+          <label class="switch-row"><input type="checkbox" id="advVid" ${advDraft.video ? "checked" : ""}> 🎥 Có video quay thật</label>
+          <label class="switch-row"><input type="checkbox" id="advOwn" ${advDraft.ownerOnly ? "checked" : ""}> 🏠 Chỉ chính chủ</label>
+          <label class="switch-row"><input type="checkbox" id="advFav" ${advDraft.favOnly ? "checked" : ""}> ❤️ Đã lưu (${getSavedIds().length})</label>
+        </div>
+        <div class="xs muted" style="font-weight:700;margin-bottom:6px">Tiện nghi mong muốn:</div>
+        <div class="tags" style="margin-bottom:14px">
+          ${AMENITIES_LIST.map(a => `<button type="button" class="chip ${advDraft.amen.includes(a) ? "on" : ""}" data-aamen="${esc(a)}">${esc(a)}</button>`).join("")}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-ghost btn-sm" id="advClose">Đóng</button>
+          <button type="button" class="btn btn-primary btn-sm" id="advApply">Áp dụng & Xem phòng →</button>
+        </div>
+      </div>`;
+      $("#advMerged").onchange = e => {
+        setMergedAddr(e.target.checked);
+        $$(".ed-area-card[data-qarea]").forEach(c => { const b = c.querySelector("b"); if (b) b.textContent = formatArea(c.dataset.qarea); });
+        renderExpand();
+        renderCarousel();
+        toast(useMergedAddr ? "✓ Đang hiển thị tên phường sau sáp nhập." : "Đã quay về tên phường cũ.");
+      };
+      $("#advMode").onchange = e => { advDraft.mode = e.target.value; };
+      $("#advType").onchange = e => { advDraft.type = e.target.value; };
+      $("#advArea").onchange = e => { advDraft.area = e.target.value; };
+      $("#advMax").oninput = e => { advDraft.max = +e.target.value; $("#advMaxLbl").textContent = advDraft.max >= 15000000 ? "Mọi mức giá" : "≤ " + vnd(advDraft.max); };
+      $("#advVid").onchange = e => { advDraft.video = e.target.checked; };
+      $("#advOwn").onchange = e => { advDraft.ownerOnly = e.target.checked; };
+      $("#advFav").onchange = e => { advDraft.favOnly = e.target.checked; };
+      $$("[data-aamen]", wrap).forEach(b => b.onclick = () => {
+        const a = b.dataset.aamen;
+        advDraft.amen = advDraft.amen.includes(a) ? advDraft.amen.filter(x => x !== a) : [...advDraft.amen, a];
+        b.classList.toggle("on", advDraft.amen.includes(a));
+      });
+      $("#advClose").onclick = () => { homeExpand = ""; renderExpand(); };
+      $("#advApply").onclick = () => {
+        if (advDraft.mode === "o-ghep") {
+          resetSF();
+          Object.assign(SF, { tab: "rooms", area: advDraft.area, max: Math.min(5000000, advDraft.max) });
+          location.hash = "#/o-ghep";
+        } else {
+          resetRF();
+          Object.assign(RF, { type: advDraft.type, area: advDraft.area, max: advDraft.max, videoOnly: advDraft.video, poster: advDraft.ownerOnly ? "chu-tro" : "", favOnly: advDraft.favOnly, amen: [...advDraft.amen] });
+          location.hash = "#/cho-thue";
+        }
+      };
+    } else if (homeExpand === "uni") {
+      const kw = uniKw.trim().toLowerCase();
+      const shown = UNI_COORDS.filter(u => !kw || u.name.toLowerCase().includes(kw) || u.short.toLowerCase().includes(kw) || u.area.toLowerCase().includes(kw));
+      wrap.innerHTML = `<div class="ed-expand-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <h3 style="margin:0">🎓 Tìm phòng gần trường Đại học (${shown.length})</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="input" id="uniSearchIn" value="${esc(uniKw)}" placeholder="Gõ tên trường: UIT, UEL, SPKT, HUB…" style="width:240px;padding:7px 12px;font-size:.82rem">
+            <button type="button" class="btn btn-ghost btn-xs" id="uniClose">✕</button>
+          </div>
+        </div>
+        <div class="uni-grid">
+          ${shown.map(u => {
+            const cnt = allPublic.filter(r => r.school === u.short || r.area === u.area).length;
+            return `<button type="button" class="uni-btn" data-pick-uni="${esc(u.short)}" data-pick-area="${esc(u.area)}">
+              <b>${u.icon} ${esc(u.name)}</b>
+              <small>📍 ${esc(formatArea(u.area))} · ${cnt} tin lân cận</small>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+      const inp = $("#uniSearchIn");
+      if (inp) { inp.oninput = e => { uniKw = e.target.value; renderExpand(); $("#uniSearchIn")?.focus(); }; }
+      $("#uniClose").onclick = () => { homeExpand = ""; renderExpand(); };
+      $$("[data-pick-uni]", wrap).forEach(b => b.onclick = () => {
+        resetRF();
+        const sc = b.dataset.pickUni, ar = b.dataset.pickArea;
+        if (rentals.some(r => r.school === sc)) RF.school = sc;
+        else RF.area = ar;
+        location.hash = "#/cho-thue";
+      });
+    }
+  };
+
+  /* --- Render Interactive 2-way Matching Bridge --- */
+  const renderBridge = () => {
+    const box = $("#mbBridgeBox");
+    if (!box) return;
+    const demoA = (ME && ME.a) ? ME : DEMO_ME;
+    const demoChoices = [profiles.find(p => p.id === "p9"), profiles.find(p => p.id === "p1"), profiles.find(p => p.id === "p6")].filter(Boolean);
+    const demoB = demoChoices.find(p => p.id === heroDemoId) || demoChoices[0];
+    const r = Match.compute(demoA, demoB);
+    const isDeal = r.dealbreakers.length > 0;
+    box.innerHTML = `
+      <div class="mb-sheet">
         <div class="mb-top">
-          <span>Thử đo Chỉ số Hợp Nhà 2 chiều với:</span>
+          <span>Thử đo <b>Chỉ số Hợp Nhà 2 chiều</b> với:</span>
           ${demoChoices.map(p => `<button type="button" class="mb-tab ${p.id === demoB.id ? "on" : ""}" data-demo="${p.id}">${esc(p.name)}${p.id === "p6" ? " ⚠️" : ""}</button>`).join("")}
         </div>
         <div class="mb-grid">
@@ -628,340 +1490,73 @@ function pageHome() {
             : `<span>2 chiều: Bạn → ${esc(demoB.name.split(" ").slice(-1)[0])} <b>${r.aToB}%</b> · Ngược lại <b>${r.bToA}%</b></span>`}
           <a href="#/ho-so/${demoB.id}">Xem radar 8 trục & mô phỏng 24h →</a>
         </div>
-      </div>
-    </div>
-  </section>
+      </div>`;
+    $$("[data-demo]", box).forEach(b => b.onclick = () => { heroDemoId = b.dataset.demo; renderBridge(); });
+  };
 
-  <!-- THANH TÌM KIẾM NỔI (TÁCH RÕ CHO THUÊ vs Ở GHÉP) -->
-  <div class="container hero-float-search">
-    <div class="hfs-card">
-      <div class="hfs-modes">
-        <button type="button" class="on" data-hmode="cho-thue">🔑 Cho thuê (Chủ trọ / Môi giới)</button>
-        <button type="button" data-hmode="share-rooms">🤝 Phòng tìm người ở ghép</button>
-        <button type="button" data-hmode="share-people">👥 Hồ sơ bạn cùng đi thuê</button>
-      </div>
-      <div class="hfs-top">
-        <input class="input" id="hsKw" placeholder="🔍 Tìm theo tên đường, gần trường ĐH, máy lạnh, gác gỗ, ban công…" />
-        <button type="button" class="btn btn-primary" id="hsGo">Tìm kiếm</button>
-      </div>
-      <div class="hfs-filters">
-        <select class="input" id="hsArea">
-          <option value="">📍 Tất cả khu vực (Thủ Đức)</option>
-          ${AREAS.map(a => `<option>${a}</option>`).join("")}
-        </select>
-        <select class="input" id="hsSchool">
-          <option value="">🎓 Gần trường Đại học</option>
-          ${UNIVERSITIES.map(u => `<option>${u}</option>`).join("")}
-        </select>
-        <select class="input" id="hsMax">
-          <option value="15000000">💰 Mức giá: Tất cả</option>
-          <option value="2000000">Dưới 2 triệu</option>
-          <option value="3500000">Dưới 3,5 triệu</option>
-          <option value="6000000">Dưới 6 triệu</option>
-          <option value="10000000">Dưới 10 triệu</option>
-        </select>
-        <select class="input" id="hsType">
-          <option value="">🏢 Loại hình: Tất cả</option>
-          ${Object.entries(PROPERTY_TYPES).map(([k, v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join("")}
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- DOCK 8 DANH MỤC ICON -->
-  <div class="container" style="margin-bottom:24px">
-    <div class="cat-dock">
-      <a href="#/cho-thue" class="cd-item" data-jrent="type:phong-tro"><div class="cd-ico">🛏️</div><b>Phòng trọ</b><small>${countRentType("phong-tro")} tin thuê</small></a>
-      <a href="#/cho-thue" class="cd-item" data-jrent="type:can-ho"><div class="cd-ico">🏢</div><b>Căn hộ</b><small>${countRentType("can-ho")} tin thuê</small></a>
-      <a href="#/cho-thue" class="cd-item" data-jrent="type:nha-nguyen-can"><div class="cd-ico">🏡</div><b>Nhà nguyên căn</b><small>${countRentType("nha-nguyen-can")} tin thuê</small></a>
-      <a href="#/cho-thue" class="cd-item" data-jrent="type:mat-bang"><div class="cd-ico">🏪</div><b>Mặt bằng</b><small>${countRentType("mat-bang")} tin thuê</small></a>
-      <a href="#/o-ghep" class="cd-item" data-jshare="rooms"><div class="cd-ico">🤝</div><b>Phòng ở ghép</b><small>${shares.length} phòng</small></a>
-      <a href="#/o-ghep" class="cd-item" data-jshare="people"><div class="cd-ico">👥</div><b>Bạn ở ghép</b><small>${profiles.length} hồ sơ</small></a>
-      <a href="#/cho-thue" class="cd-item" data-jrent="view:map"><div class="cd-ico">🗺️</div><b>Bản đồ giá</b><small>Tương tác</small></a>
-      <a href="#/dich-vu" class="cd-item"><div class="cd-ico">🚚</div><b>Dịch vụ nhà</b><small>≥ 3,5★</small></a>
-    </div>
-  </div>
-
-  <!-- KHU VỰC 1: CHO THUÊ CHỖ Ở (TIN TỪ CHỦ TRỌ / QUẢN LÝ / MÔI GIỚI XÁC THỰC) -->
-  <section style="padding-top:10px">
-    <div class="container home-feed">
-      <div>
-        <div class="toolbar">
-          <div>
-            <span class="eyebrow">🔑 Mục 1 · Cho thuê chỗ ở</span>
-            <h2 style="margin:0;font-size:1.52rem">Tin cho thuê từ Chủ trọ & Đối tác xác thực</h2>
-            <p class="xs muted" style="margin:3px 0 0">Gắn nhãn minh bạch <b>Chính chủ · Quản lý · Môi giới xác thực</b> & công khai phí ngay trên tin</p>
-          </div>
-          <div class="tabs">
-            <button type="button" class="${homeRentTab === "all" ? "on" : ""}" data-hrt="all">✨ Đề xuất</button>
-            <button type="button" class="${homeRentTab === "chu-tro" ? "on" : ""}" data-hrt="chu-tro">🏠 Chính chủ</button>
-            <button type="button" class="${homeRentTab === "moi-gioi" ? "on" : ""}" data-hrt="moi-gioi">💼 Môi giới</button>
-            <button type="button" class="${homeRentTab === "video" ? "on" : ""}" data-hrt="video">🎥 Có video</button>
-          </div>
-        </div>
-
-        ${homeRentTab === "all" && spotlight ? `
-        <!-- Thẻ Spotlight 3 ảnh đã khóa cứng khung, 0% tràn chữ -->
-        <article class="card collage-card">
-          <a href="#/phong/${spotlight.id}" style="color:inherit;text-decoration:none;display:block">
-            <div class="collage-grid">
-              <div class="cg-main"><img src="${esc(spotlight.gallery[0])}" alt="${esc(spotlight.title)}" /></div>
-              <div class="collage-sub">
-                <div class="cg-cell"><img src="${esc(spotlight.gallery[1] || spotlight.img)}" alt="Khu bếp" /></div>
-                <div class="cg-cell"><img src="${esc(spotlight.gallery[2] || spotlight.img)}" alt="Nhà vệ sinh" /></div>
-              </div>
-              <div class="vip-ribbon">
-                <span class="badge" style="background:var(--yellow-500);color:var(--blue-950)">⭐ NỔI BẬT · QC3</span>
-                <span class="badge b-room" style="background:rgba(255,255,255,.95)">🏠 Chủ trọ chính chủ</span>
-                <span class="badge b-verified" style="background:rgba(255,255,255,.95)">🎥 Video xác minh</span>
-              </div>
-            </div>
-            <div class="card-pad" style="padding:16px 20px;background:#fff;position:relative;z-index:2">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                <span style="font-size:1.28rem;font-weight:800;color:var(--blue-700)">${vnd(spotlight.rent)} <small class="xs muted">/tháng</small></span>
-                <span class="badge b-verified">📐 ${spotlight.size}m² · 📍 ${esc(spotlight.area)} · 🎓 ${esc(spotlight.near)}</span>
-              </div>
-              <h3 style="font-size:1.1rem;margin-bottom:6px">${esc(spotlight.title)}</h3>
-              <p class="small muted" style="margin-bottom:10px">${esc(spotlight.desc)}</p>
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-                <div class="fee-strip"><span>⚡ ${esc(spotlight.fees.elec)}</span><span>💧 ${esc(spotlight.fees.water)}</span><span>🛵 ${esc(spotlight.fees.parking)}</span></div>
-                <span class="xs" style="color:var(--blue-700);font-weight:700">Xem chi tiết & Đặt lịch xem →</span>
-              </div>
-            </div>
-          </a>
-          <div class="card-acts">
-            <button type="button" class="act-icon ${isCompared(spotlight.id) ? "cmp-on" : ""}" data-cmp="${spotlight.id}" title="So sánh">⚖️</button>
-            <button type="button" class="act-icon ${isSaved(spotlight.id) ? "saved" : ""}" data-save="${spotlight.id}" title="Lưu tin">${isSaved(spotlight.id) ? "❤️" : "🤍"}</button>
-          </div>
-        </article>` : ""}
-
-        <div class="grid g2">${rentGrid.map(roomCard).join("")}</div>
-
-        <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-          <a class="btn btn-primary btn-sm" href="#/cho-thue">Xem toàn bộ ${rentals.length} tin Cho thuê →</a>
-          <a class="btn btn-ghost btn-sm" href="#/dang-tin/cho-thue">➕ Đăng tin cho thuê (Chủ trọ / Môi giới)</a>
-        </div>
-      </div>
-
-      <!-- SIDEBAR TRA CỨU NHANH -->
-      <aside class="sticky-col">
-        <div class="card side-box">
-          <h3>💰 Khoảng giá cho thuê</h3>
-          <div class="quick-links">
-            <a href="#/cho-thue" data-qprice="0:3500000">Dưới 3,5 triệu</a>
-            <a href="#/cho-thue" data-qprice="3500000:5000000">Từ 3,5 – 5 triệu</a>
-            <a href="#/cho-thue" data-qprice="5000000:7000000">Từ 5 – 7 triệu</a>
-            <a href="#/cho-thue" data-qprice="7000000:10000000">Từ 7 – 10 triệu</a>
-            <a href="#/cho-thue" data-qprice="10000000:15000000">Trên 10 triệu</a>
-            <a href="#/o-ghep" data-jshare="rooms">Ở ghép 1,5 – 3tr</a>
-          </div>
-          <h3 style="margin-top:16px">📐 Theo diện tích</h3>
-          <div class="quick-links">
-            <a href="#/cho-thue" data-qsize="0">Dưới 25 m²</a>
-            <a href="#/cho-thue" data-qsize="25">Từ 25 m²</a>
-            <a href="#/cho-thue" data-qsize="35">Từ 35 m²</a>
-            <a href="#/cho-thue" data-qsize="50">Từ 50 m²</a>
-            <a href="#/cho-thue" data-qsize="70">Rộng ≥ 70 m²</a>
-          </div>
-        </div>
-
-        <div class="card side-box">
-          <h3>📊 Giá thuê tham khảo / khu vực</h3>
-          <p class="xs muted" style="margin-bottom:10px">Mức trung bình / người giúp tránh thuê hớ:</p>
-          ${AREA_PRICE_INDEX.map(a => `
-            <div class="pi-row">
-              <a href="#/cho-thue" data-qarea="${esc(a.area)}" style="color:var(--ink);font-weight:700">${esc(a.area.replace(" (gần KTX)", ""))}</a>
-              <span><b style="color:var(--blue-700)">${a.avg.toLocaleString("vi-VN")} tr</b> <small style="color:var(--green-600)">${a.trend}</small></span>
-              <div class="pi-track"><i style="width:${Math.round(a.avg / 3.6 * 100)}%"></i></div>
-            </div>`).join("")}
-        </div>
-
-        <div class="card side-box">
-          <h3>🆕 Tin mới đăng</h3>
-          ${newestSide.map(x => `
-            <a class="mini-room" href="#/phong/${x.id}">
-              <img src="${esc(x.img)}" alt="${esc(x.title)}" loading="lazy" />
-              <div>
-                <b>${esc(x.title)}</b>
-                <div class="mr-price">${vnd(listingPrice(x).val)}${x.mode === "o-ghep" ? "/ng" : "/th"}</div>
-                <div class="xs muted">${x.mode === "o-ghep" ? "🤝 Ở ghép" : "🔑 Cho thuê"} · ${esc(x.postedAgo || "Mới")}</div>
-              </div>
-            </a>`).join("")}
-        </div>
-
-        ${recentRooms.length ? `
-        <div class="card side-box">
-          <h3>🕘 Bạn vừa xem gần đây</h3>
-          ${recentRooms.map(x => `
-            <a class="mini-room" href="#/phong/${x.id}">
-              <img src="${esc(x.img)}" alt="${esc(x.title)}" loading="lazy" />
-              <div><b>${esc(x.title)}</b><div class="mr-price">${vnd(listingPrice(x).val)}</div></div>
-            </a>`).join("")}
-        </div>` : ""}
-      </aside>
-    </div>
-  </section>
-
-  <!-- KHU VỰC 2: TÌM NGƯỜI Ở GHÉP & MATCHING (TÁCH RIÊNG BIỆT) -->
-  <section style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-    <div class="container">
-      <div class="toolbar">
-        <div>
-          <span class="eyebrow" style="background:var(--purple-100);color:var(--purple-600)">🤝 Mục 2 · Tìm người ở ghép (Matching)</span>
-          <h2 style="margin:0">Phòng cần tìm bạn ghép & Hồ sơ hợp tính</h2>
-          <p class="xs muted" style="margin:3px 0 0">Do <b>người đang thuê</b> đăng tải (tách riêng với tin chủ trọ) · Gắn <b>Chỉ số Hợp Nhà 2 chiều</b></p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn btn-primary btn-sm" href="#/hop-nha">✨ Đo % Hợp Nhà (2 phút)</a>
-          <a class="btn btn-ghost btn-sm" href="#/o-ghep">Mở chuyên mục Ở ghép →</a>
-        </div>
-      </div>
-
-      <h3 class="small muted" style="text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">🏠 Phòng đang tìm thêm bạn ở cùng (${shares.length})</h3>
-      <div class="grid g3" style="margin-bottom:24px">${shares.slice(0, 3).map(roomCard).join("")}</div>
-
-      <h3 class="small muted" style="text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">👥 Bạn đang tìm phòng để cùng đi thuê (${profiles.length})</h3>
-      <div class="grid g3">${profiles.filter(p => isVerified(p)).slice(0, 3).map(personCard).join("")}</div>
-    </div>
-  </section>
-
-  <!-- KHU VỰC NỔI BẬT -->
-  <section>
-    <div class="container">
-      <div class="toolbar">
-        <div><span class="eyebrow">📍 Khám phá theo phường</span><h2 style="margin:0">Khu vực thuê trọ sôi động tại TP. Thủ Đức</h2></div>
-        <a class="btn btn-ghost btn-sm" href="#/cho-thue" data-jrent="view:map">Mở bản đồ tương tác →</a>
-      </div>
-      <div class="grid g4">
-        ${AREA_PRICE_INDEX.slice(0, 4).map(a => `
-          <a href="#/cho-thue" class="area-card" data-qarea="${esc(a.area)}">
-            <img src="${esc(a.img)}" alt="${esc(a.area)}" loading="lazy" />
-            <div>
-              <span class="badge" style="background:var(--yellow-500);color:var(--blue-950);margin-bottom:6px">TB ${a.avg.toLocaleString("vi-VN")} tr/ng</span>
-              <b>${esc(a.area)}</b>
-              <span>${esc(a.note)}</span>
-            </div>
-          </a>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <!-- 6 CAM KẾT CỐT LÕI CỦA HOMIE (NỀN ẢNH SINH VIÊN – 0 TÊN ĐỐI THỦ) -->
-  <section style="padding-top:0">
-    <div class="container unique-photo">
-      <div class="section-head" style="margin-bottom:28px">
-        <span class="eyebrow">⭐ 6 cam kết an toàn từ HOMIE</span>
-        <h2>Không chỉ là tin đăng.<br>HOMIE bảo vệ bạn <span style="color:var(--yellow-400)">từ lúc tìm đến khi dọn vào</span>.</h2>
-        <p class="muted">Thiết kế chuyên biệt để loại bỏ tin mập mờ, rủi ro cọc và xung đột lối sống khi sống chung.</p>
-      </div>
-      <div class="grid g3">
-        ${[
-          ["Tách biệt & Minh bạch nguồn tin", "Tin Cho thuê gắn nhãn rõ Chính chủ / Quản lý / Môi giới xác thực (kèm phí); tin Ở ghép tách riêng 100%."],
-          ["Chỉ số Hợp Nhà 2 chiều", "Đo % hợp trên 8 trục lối sống có trọng số x3 và chặn điểm loại (hút thuốc/thú cưng ≤35%)."],
-          ["Mô phỏng 24h sống chung", "So sánh lịch ngủ, dậy, giờ phòng tắm & nấu ăn để phát hiện xung đột sinh hoạt trước khi dọn vào."],
-          ["Xác thực 3 lớp · 0 lưu CCCD", "OTP + phỏng vấn video trực tiếp (không chụp, không lưu ảnh CCCD) + video phòng & kiểm tra thực địa."],
-          ["Chat ẩn SĐT + Radar cọc", "Che số điện thoại tự động, cảnh báo đỏ ngay khi xuất hiện từ khóa chuyển khoản, đặt cọc, giữ chỗ."],
-          ["Đồng hành sau dọn vào", "Thỏa thuận sống chung tự sinh, nút “Tôi đã an toàn”, Lý lịch tín nhiệm D+7/D+30, xử lý khẩn ≤2h."],
-        ].map((x, i) => `<div class="u-item"><h3><span class="num">${i + 1}</span>${x[0]}</h3><p>${x[1]}</p></div>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <!-- DỊCH VỤ HỖ TRỢ & CẨM NANG -->
-  <section style="padding-top:0">
-    <div class="container">
-      <div class="toolbar">
-        <div><span class="eyebrow">🛠️ Dịch vụ hỗ trợ dọn nhà</span><h2 style="margin:0">Đối tác niêm yết giá chuẩn ≥3,5★</h2></div>
-        <a class="btn btn-ghost btn-sm" href="#/dich-vu">Xem & Đặt lịch →</a>
-      </div>
-      <div class="grid g4">
-        ${Object.entries(SERVICE_CATS).map(([k, v]) => `
-          <a href="#/dich-vu" class="card photo-card">
-            <div class="pc-img"><img src="${esc(v.img)}" alt="${esc(v.label)}" loading="lazy" /></div>
-            <div class="pc-body">
-              <span class="badge b-room" style="align-self:flex-start">${v.icon} Đối tác xác minh</span>
-              <h3 style="margin:2px 0 0">${v.label}</h3>
-              <p class="xs muted" style="margin:0">${esc(v.sub)}</p>
-            </div>
-          </a>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <section style="padding-top:0">
-    <div class="container">
-      <div class="toolbar">
-        <div><span class="eyebrow">📚 Kinh nghiệm hữu ích</span><h2 style="margin:0">Cẩm nang thuê trọ & ở ghép an toàn</h2></div>
-        <a class="btn btn-ghost btn-sm" href="#/cam-nang">Xem tất cả →</a>
-      </div>
-      <div class="grid g3">
-        ${BLOG_POSTS.slice(0, 3).map(b => `
-          <a href="#/cam-nang" class="card photo-card" data-open-blog="${b.id}">
-            <div class="pc-img"><img src="${esc(b.img)}" alt="${esc(b.title)}" loading="lazy" /></div>
-            <div class="pc-body">
-              <div style="display:flex;justify-content:space-between;align-items:center"><span class="badge b-verified">${esc(b.tag)}</span><span class="xs muted">${b.readTime}</span></div>
-              <h3 style="font-size:.95rem;margin:2px 0 0">${esc(b.title)}</h3>
-              <p class="xs muted" style="margin:0">${esc(b.excerpt)}</p>
-            </div>
-          </a>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA KÉP CUỐI TRANG -->
-  <section style="padding-top:0">
-    <div class="container">
-      <div class="cta-photo">
-        <div>
-          <h2>Bạn là Chủ trọ cần cho thuê hay Sinh viên tìm bạn ở ghép?</h2>
-          <p>Chọn đúng nhu cầu của bạn — đăng tin nhanh chóng, minh bạch và hoàn toàn miễn phí.</p>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <a class="btn btn-white" href="#/dang-tin/cho-thue">🏠 Đăng tin Cho thuê</a>
-          <a class="btn btn-yellow" href="#/dang-tin/o-ghep">🤝 Đăng tin Ở ghép</a>
-        </div>
-      </div>
-    </div>
-  </section>`;
-
-  bindCardActions();
-  $$("[data-demo]").forEach(b => b.onclick = () => { heroDemoId = b.dataset.demo; pageHome(); });
-  $$("[data-hrt]").forEach(b => b.onclick = () => { homeRentTab = b.dataset.hrt; pageHome(); });
-
-  let hMode = "cho-thue";
-  $$("[data-hmode]").forEach(b => b.onclick = () => {
-    hMode = b.dataset.hmode;
-    $$("[data-hmode]").forEach(x => x.classList.toggle("on", x === b));
-    $("#hsType").disabled = hMode === "share-people";
-  });
-  $("#hsGo").onclick = () => {
-    const kw = $("#hsKw").value.trim(), area = $("#hsArea").value, school = $("#hsSchool").value, max = +$("#hsMax").value, type = $("#hsType").value;
-    if (hMode === "cho-thue") {
-      resetRF(); Object.assign(RF, { q: kw, area, school, max, type });
-      location.hash = "#/cho-thue";
+  /* --- Render Community Share Grid --- */
+  const renderShareGrid = () => {
+    const grid = $("#homeShareGrid");
+    if (!grid) return;
+    if (homeShareTab === "rooms") {
+      grid.innerHTML = `<div class="grid g3">${shares.slice(0, 3).map(roomCard).join("")}</div>`;
+      bindCardActions(grid);
     } else {
-      resetSF(); Object.assign(SF, { tab: hMode === "share-people" ? "people" : "rooms", q: kw, area, school, max, type });
-      location.hash = "#/o-ghep";
+      grid.innerHTML = `<div class="grid g3">${profiles.filter(p => isVerified(p)).slice(0, 3).map(personCard).join("")}</div>`;
     }
   };
-  $$("[data-jrent]").forEach(a => a.onclick = () => {
-    resetRF();
-    const [k, v] = a.dataset.jrent.split(":");
-    if (k === "type") RF.type = v;
-    if (k === "view") RF.view = v;
-  });
-  $$("[data-jshare]").forEach(a => a.onclick = () => { resetSF(); SF.tab = a.dataset.jshare; });
-  $$("[data-qprice]").forEach(a => a.onclick = () => { resetRF(); const [mn, mx] = a.dataset.qprice.split(":").map(Number); RF.minPrice = mn; RF.max = mx; });
-  $$("[data-qsize]").forEach(a => a.onclick = () => { resetRF(); RF.minSize = +a.dataset.qsize; });
+
+  renderCarousel();
+  renderExpand();
+  renderBridge();
+  renderShareGrid();
+
+  $("#heroScrollBtn").onclick = () => $("#tim-phong")?.scrollIntoView({ behavior: "smooth" });
+  $("#edAiForm").onsubmit = e => { e.preventDefault(); applyAiQuery($("#edAiIn").value); };
+  $("#edImgSearchBtn").onclick = openImageSearchModal;
+  $("#footImgBtn").onclick = openImageSearchModal;
+  const openMid = () => { if (typeof window.openMidpointModal === "function") window.openMidpointModal(); else location.hash = "#/cho-thue"; };
+  $("#btnOpenMid").onclick = openMid;
+  $("#footMidBtn").onclick = openMid;
+  $("#btnTogAdv").onclick = () => { homeExpand = homeExpand === "adv" ? "" : "adv"; renderExpand(); };
+  $("#btnTogUni").onclick = () => { homeExpand = homeExpand === "uni" ? "" : "uni"; renderExpand(); };
+  $$("[data-aikw]").forEach(b => b.onclick = () => { $("#edAiIn").value = b.dataset.aikw; applyAiQuery(b.dataset.aikw); });
   $$("[data-qarea]").forEach(a => a.onclick = () => { resetRF(); RF.area = a.dataset.qarea; });
   $$("[data-open-blog]").forEach(a => a.onclick = e => { e.preventDefault(); openBlogModal(a.dataset.openBlog); });
+  $$("[data-hstab]").forEach(b => b.onclick = () => {
+    homeShareTab = b.dataset.hstab;
+    $$("[data-hstab]").forEach(x => x.classList.toggle("on", x === b));
+    renderShareGrid();
+  });
+
+  $("#homeContactForm").onsubmit = e => {
+    e.preventDefault();
+    const nm = $("#hcName").value.trim(), ph = $("#hcPhone").value.trim();
+    if (!nm || !ph) return toast("Vui lòng nhập họ tên và số điện thoại.");
+    const id = "HM-" + Math.floor(4000 + Math.random() * 5900);
+    const list = getTickets();
+    list.unshift({
+      id, type: "consult", priority: "thuong",
+      target: `${$("#hcNeed").value} · ${$("#hcArea").value}`,
+      user: `${nm} (${ph})`,
+      subject: `Tư vấn nhanh: ${$("#hcNeed").value} tại ${$("#hcArea").value}`,
+      detail: $("#hcNote").value.trim() || "Khách hàng yêu cầu gọi lại tư vấn từ trang chủ.",
+      status: "open", step: 1, at: Date.now()
+    });
+    saveTickets(list);
+    $("#hcNote").value = "";
+    const done = $("#hcDone");
+    done.hidden = false;
+    done.innerHTML = `✓ Đã ghi nhận mã yêu cầu <b>${id}</b>! Chuyên viên HOMIE sẽ liên hệ sớm qua SĐT ${esc(ph)}.`;
+    toast(`🎉 Đã gửi yêu cầu tư vấn mã <b>${id}</b>!`);
+  };
 }
 
 /* =========================================================
    2A. CHUYÊN MỤC RIÊNG: CHO THUÊ PHÒNG / NHÀ / CĂN HỘ / MẶT BẰNG (#/cho-thue)
    ========================================================= */
-const RF = { view: "list", q: "", type: "", poster: "", area: "", school: "", minPrice: 0, max: 15000000, minSize: 0, amen: [], videoOnly: false, sort: "newest", mapSelected: "c1" };
-function resetRF() { Object.assign(RF, { view: "list", q: "", type: "", poster: "", area: "", school: "", minPrice: 0, max: 15000000, minSize: 0, amen: [], videoOnly: false, sort: "newest" }); }
+const RF = { view: "list", q: "", type: "", poster: "", area: "", school: "", minPrice: 0, max: 15000000, minSize: 0, amen: [], videoOnly: false, favOnly: false, sort: "newest", mapSelected: "c1" };
+function resetRF() { Object.assign(RF, { view: "list", q: "", type: "", poster: "", area: "", school: "", minPrice: 0, max: 15000000, minSize: 0, amen: [], videoOnly: false, favOnly: false, sort: "newest" }); }
 
 function pageRentals() {
   const all = getRentalListings();
@@ -973,7 +1568,11 @@ function pageRentals() {
         <h1 style="font-size:1.95rem;margin-bottom:4px">Cho thuê Phòng trọ, Căn hộ, Nhà & Mặt bằng</h1>
         <p class="muted small" style="margin:0">Tin đăng từ <b>Chủ trọ chính chủ, Quản lý tòa nhà & Môi giới đã xác thực</b> (tách riêng với mục <a href="#/o-ghep">Ở ghép →</a>).</p>
       </div>
-      <a class="btn btn-yellow btn-sm" href="#/dang-tin/cho-thue">➕ Đăng tin cho thuê</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="rfMidBtn">🎯 Tìm ở giữa (2+ người)</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="rfImgBtn">📷 Tìm bằng ảnh</button>
+        <a class="btn btn-yellow btn-sm" href="#/dang-tin/cho-thue">➕ Đăng tin cho thuê</a>
+      </div>
     </div>
   </div>
 
@@ -983,6 +1582,11 @@ function pageRentals() {
         <b class="small">🎛️ Bộ lọc Cho thuê</b>
         <button type="button" class="btn btn-ghost btn-xs" id="rfReset">↺ Đặt lại</button>
       </div>
+      <label class="switch-row" style="margin-bottom:10px;padding:7px 9px;background:var(--blue-50);border-radius:10px;width:100%">
+        <input type="checkbox" id="rfMerged" ${useMergedAddr ? "checked" : ""}>
+        <span class="xs">Địa chỉ sau sáp nhập</span>
+        <span class="merged-pill" style="margin-left:auto">MỚI</span>
+      </label>
       <h4>Tìm từ khóa</h4>
       <input class="input" id="rfQ" value="${esc(RF.q)}" placeholder="Tên đường, gác gỗ, máy lạnh…">
       <h4>Nguồn người đăng</h4>
@@ -997,8 +1601,8 @@ function pageRentals() {
         <option value="">Tất cả 4 loại hình</option>
         ${Object.entries(PROPERTY_TYPES).map(([k, v]) => `<option value="${k}" ${RF.type === k ? "selected" : ""}>${v.icon} ${v.label}</option>`).join("")}
       </select>
-      <h4>Khu vực (Phường)</h4>
-      <select class="input" id="rfArea"><option value="">Tất cả TP. Thủ Đức</option>${AREAS.map(a => `<option ${RF.area === a ? "selected" : ""}>${a}</option>`).join("")}</select>
+      <h4>Khu vực ${useMergedAddr ? "(sau sáp nhập)" : "(phường cũ)"}</h4>
+      <select class="input" id="rfArea"><option value="">Tất cả TP. Thủ Đức</option>${AREAS.map(a => `<option value="${esc(a)}" ${RF.area === a ? "selected" : ""}>${esc(formatArea(a))}</option>`).join("")}</select>
       <h4>Gần trường Đại học</h4>
       <select class="input" id="rfSchool"><option value="">Tất cả trường ĐH</option>${UNIVERSITIES.map(u => `<option ${RF.school === u ? "selected" : ""}>${u}</option>`).join("")}</select>
       <h4>Giá thuê tối đa / tháng</h4>
@@ -1009,8 +1613,9 @@ function pageRentals() {
       <div class="small"><b id="rfSizeV">${RF.minSize ? `Từ ${RF.minSize}m²` : "Mọi diện tích"}</b></div>
       <h4>Tiện nghi</h4>
       <div class="tags">${AMENITIES_LIST.slice(0, 9).map(a => `<button type="button" class="chip ${RF.amen.includes(a) ? "on" : ""}" data-ramen="${esc(a)}" style="padding:4px 8px;font-size:.73rem">${esc(a)}</button>`).join("")}</div>
-      <h4>Xác minh</h4>
-      <label class="small" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="rfVid" ${RF.videoOnly ? "checked" : ""}> Chỉ tin có video quay thực tế 🎥</label>
+      <h4>Xác minh & Yêu thích</h4>
+      <label class="small" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:6px"><input type="checkbox" id="rfVid" ${RF.videoOnly ? "checked" : ""}> Chỉ tin có video quay thực tế 🎥</label>
+      <label class="small" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="rfFav" ${RF.favOnly ? "checked" : ""}> Chỉ tin đã lưu ❤️ (${getSavedIds().length})</label>
     </aside>
 
     <div>
@@ -1040,6 +1645,9 @@ function pageRentals() {
 
   $("#rfSort").value = RF.sort;
   $("#rfReset").onclick = () => { resetRF(); pageRentals(); };
+  $("#rfMerged").onchange = e => { setMergedAddr(e.target.checked); pageRentals(); };
+  $("#rfMidBtn").onclick = () => { if (typeof window.openMidpointModal === "function") window.openMidpointModal(); };
+  $("#rfImgBtn").onclick = openImageSearchModal;
   $("#rfQ").oninput = e => { RF.q = e.target.value; drawRentals(); };
   $("#rfPoster").onchange = e => { RF.poster = e.target.value; pageRentals(); };
   $("#rfType").onchange = e => { RF.type = e.target.value; drawRentals(); };
@@ -1048,6 +1656,7 @@ function pageRentals() {
   $("#rfMax").oninput = e => { RF.max = +e.target.value; RF.minPrice = 0; $("#rfMaxV").textContent = RF.max >= 15000000 ? "Mọi mức giá" : "≤ " + vnd(RF.max); drawRentals(); };
   $("#rfSize").oninput = e => { RF.minSize = +e.target.value; $("#rfSizeV").textContent = RF.minSize ? `Từ ${RF.minSize}m²` : "Mọi diện tích"; drawRentals(); };
   $("#rfVid").onchange = e => { RF.videoOnly = e.target.checked; drawRentals(); };
+  $("#rfFav").onchange = e => { RF.favOnly = e.target.checked; drawRentals(); };
   $("#rfSort").onchange = e => { RF.sort = e.target.value; drawRentals(); };
   $$("[data-rp]").forEach(b => b.onclick = () => { RF.poster = b.dataset.rp; pageRentals(); });
   $$("[data-rview]").forEach(b => b.onclick = () => { RF.view = b.dataset.rview; $$("[data-rview]").forEach(x => x.classList.toggle("on", x === b)); drawRentals(); });
@@ -1058,7 +1667,7 @@ function pageRentals() {
 function drawRentals() {
   const kw = RF.q.trim().toLowerCase();
   const list = getRentalListings().filter(r => {
-    const matchKw = !kw || [r.title, r.area, r.near, r.school, r.desc, ...(r.amen || [])].join(" ").toLowerCase().includes(kw);
+    const matchKw = !kw || [r.title, r.area, formatArea(r.area), r.near, r.school, r.desc, ...(r.amen || [])].join(" ").toLowerCase().includes(kw);
     const matchAmen = !RF.amen.length || RF.amen.every(a => (r.amen || []).includes(a));
     const matchSchool = !RF.school || r.school === RF.school || (r.near || "").toLowerCase().includes(RF.school.toLowerCase().slice(0, 8));
     return matchKw && matchAmen && matchSchool
@@ -1067,7 +1676,8 @@ function drawRentals() {
       && (!RF.area || r.area === RF.area)
       && r.rent >= RF.minPrice && r.rent <= RF.max
       && r.size >= RF.minSize
-      && (!RF.videoOnly || r.video);
+      && (!RF.videoOnly || r.video)
+      && (!RF.favOnly || isSaved(r.id));
   });
   list.sort((a, b) => RF.sort === "price" ? a.rent - b.rent : RF.sort === "size" ? b.size - a.size : (a.postedHours || 99) - (b.postedHours || 99));
   $("#rfCount").innerHTML = `<b>${list.length}</b> tin cho thuê`;
@@ -1509,26 +2119,62 @@ function pageRoom(id) {
           </div>
           ${r.gallery.length > 1 ? `<button type="button" class="gal-arrow prev" id="galPrev">‹</button><button type="button" class="gal-arrow next" id="galNext">›</button>` : ""}
           <span class="badge b-dark" id="galCnt" style="position:absolute;left:14px;bottom:14px;z-index:3">📷 1 / ${r.gallery.length}</span>
-          <button type="button" class="btn btn-white btn-sm" style="position:absolute;right:14px;bottom:14px;z-index:3" id="playVid">▶ Video thực tế</button>
+          <div style="position:absolute;right:14px;bottom:14px;z-index:3;display:flex;gap:7px">
+            <a class="btn btn-white btn-sm" id="dlGalImg" href="${esc(r.gallery[0])}" download="homie-phong-${esc(r.id)}-1.jpg" title="Tải ảnh đang xem">⬇️ Tải ảnh</a>
+            <button type="button" class="btn btn-white btn-sm" id="playVid">▶ Video thực tế</button>
+          </div>
         </div>
         <div class="gal-thumbs" id="galThumbs">${r.gallery.map((src, i) => `<img src="${esc(src)}" class="${i === 0 ? "on" : ""}" data-gi="${i}" alt="Ảnh ${i + 1}" />`).join("")}</div>
         <div class="card-pad">
           <h1 style="font-size:1.52rem">${esc(r.title)}</h1>
           <div class="meta" style="font-size:.87rem;margin-bottom:12px">
-            <span>📍 ${esc(r.area)}</span><span>🎓 ${esc(r.near)}</span><span>📐 ${r.size}m²</span><span>🕒 ${esc(r.postedAgo || "Mới")}</span>
+            <span>📍 ${esc(formatArea(r.area))}</span><span>🎓 ${esc(r.near)}</span><span>📐 ${r.size}m²</span><span>🕒 ${esc(r.postedAgo || "Mới")}</span>
             ${isShare ? `<span>👥 Cần ${r.slots}/${r.cap} (${r.gender === "nu" ? "Nữ" : r.gender === "nam" ? "Nam" : "Nam/Nữ"})</span>` : ""}
           </div>
           ${!isShare && r.brokerFee ? `<div class="insight ${r.posterType === "moi-gioi" ? "warn" : "good"}" style="padding:10px 13px;margin-bottom:12px"><span class="ii">${poster.icon}</span><div class="small"><b>Nguồn tin: ${poster.label}</b> · Chính sách phí: <b>${esc(r.brokerFee)}</b></div></div>` : ""}
           <p class="small muted">${esc(r.desc)}</p>
-          <h4 class="xs muted" style="text-transform:uppercase;margin:16px 0 8px">💡 Chi phí cố định & dịch vụ minh bạch</h4>
-          <div class="fee-grid">
-            <div class="fee-box"><span>⚡ Tiền điện</span><b>${esc(fees.elec)}</b></div>
-            <div class="fee-box"><span>💧 Tiền nước</span><b>${esc(fees.water)}</b></div>
-            <div class="fee-box"><span>📶 Internet</span><b>${esc(fees.wifi)}</b></div>
-            <div class="fee-box"><span>🛵 Gửi xe</span><b>${esc(fees.parking)}</b></div>
+          <h4 class="xs muted" style="text-transform:uppercase;margin:16px 0 8px">💡 Bảng chi phí cố định & dịch vụ minh bạch</h4>
+          <div class="table-wrap" style="border:0">
+            <table class="fee-table">
+              <thead><tr><th>Khoản chi phí</th><th>Đơn giá công khai</th><th>Chu kỳ tính</th><th>Ghi chú minh bạch</th></tr></thead>
+              <tbody>
+                <tr><td><b>⚡ Tiền điện</b></td><td style="color:var(--blue-700);font-weight:700">${esc(fees.elec)}</td><td>Hàng tháng</td><td class="xs muted">Theo đồng hồ riêng, chốt số có ảnh</td></tr>
+                <tr><td><b>💧 Tiền nước</b></td><td style="color:var(--blue-700);font-weight:700">${esc(fees.water)}</td><td>Hàng tháng</td><td class="xs muted">Nước máy sạch, không phụ thu</td></tr>
+                <tr><td><b>📶 Internet / Wifi</b></td><td style="color:var(--blue-700);font-weight:700">${esc(fees.wifi)}</td><td>Hàng tháng</td><td class="xs muted">Cáp quang riêng từng tầng</td></tr>
+                <tr><td><b>🛵 Gửi xe</b></td><td style="color:var(--blue-700);font-weight:700">${esc(fees.parking)}</td><td>Hàng tháng</td><td class="xs muted">Camera 24/7 + khóa vân tay</td></tr>
+                <tr><td><b>🔐 Tiền đặt cọc</b></td><td style="color:var(--green-600);font-weight:800">${vnd(r.deposit)}</td><td>1 lần khi ký HĐ</td><td class="xs muted">Hoàn 100% khi hết hạn báo trước 30 ngày</td></tr>
+              </tbody>
+            </table>
           </div>
           <h4 class="xs muted" style="text-transform:uppercase;margin:16px 0 8px">Tiện nghi có sẵn</h4>
           <div class="tags">${r.amen.map(a => `<span class="tag">✓ ${esc(a)}</span>`).join("")}</div>
+        </div>
+      </div>
+
+      <!-- Tiện ích xung quanh (AI tóm tắt – thu gọn mặc định 2 nhóm) -->
+      <div class="card card-pad" id="nearbyCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0">✨ Tiện ích xung quanh (AI tóm tắt)</h3>
+            <span class="xs muted">Tổng hợp bán kính 1,5km quanh ${esc(formatArea(r.area))}</span>
+          </div>
+          <span class="badge b-verified">${(NEARBY_PLACES[r.area] || NEARBY_PLACES["Linh Trung"]).length} nhóm tiện ích</span>
+        </div>
+        <div class="nb-grid" id="nearbyGrid"></div>
+        <button type="button" class="btn btn-ghost btn-xs" id="toggleNearby" style="margin-top:10px"></button>
+      </div>
+
+      <!-- Bản đồ vị trí nhúng nội tuyến -->
+      <div class="card card-pad">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <h3 style="margin:0">🗺️ Vị trí tương đối tại TP. Thủ Đức</h3>
+          <button type="button" class="btn btn-ghost btn-xs" id="roomMidBtn">🎯 Tìm phòng ở giữa với bạn</button>
+        </div>
+        <div class="mini-map-box">
+          <div class="mp-grid-bg"></div>
+          ${MAP_LANDMARKS.slice(0, 6).map(lm => `<div class="mp-node" style="left:${lm.x}%;top:${lm.y}%;background:rgba(7,36,63,.76);font-size:.66rem">${lm.icon} ${esc(lm.name)}</div>`).join("")}
+          <div class="mp-centroid" style="left:${r.coords?.x || 50}%;top:${r.coords?.y || 45}%;background:var(--blue-600);color:#fff" title="${esc(r.title)}">📍</div>
+          <div style="position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.94);padding:5px 11px;border-radius:10px;font-size:.75rem;font-weight:700;color:var(--ink);box-shadow:var(--shadow-sm)">📍 ${esc(formatArea(r.area))} · ${esc(r.near)}</div>
         </div>
       </div>
 
@@ -1573,6 +2219,7 @@ function pageRoom(id) {
         ${isMine ? `<a class="btn btn-primary btn-block" href="#/tai-khoan">⚙️ Quản lý tin của bạn</a>`
           : isShare ? `<button class="btn btn-primary btn-block" id="btnRoomInv">🤝 Gửi lời mời ở ghép</button><a class="btn btn-ghost btn-block" style="margin-top:8px" href="#/chat/${o.id}">💬 Nhắn tin ẩn SĐT</a>`
           : `<button class="btn btn-primary btn-block" id="btnBookView">📅 Đặt lịch hẹn xem phòng</button><button class="btn btn-ghost btn-block" style="margin-top:8px" id="btnCallHost">📞 Hiện SĐT liên hệ (an toàn)</button>`}
+        ${!isShare && r.type !== "mat-bang" ? `<button type="button" class="btn btn-yellow btn-block btn-sm" style="margin-top:8px" id="btnSplitRoom">🤝 Rủ bạn cùng thuê phòng này (Chia tiền)</button>` : ""}
         <button class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" id="bookField">📍 Kiểm tra phòng ưu tiên (≤24h)</button>
         <a class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" href="#/dich-vu">🚚 Đặt dịch vụ chuyển nhà / vệ sinh</a>
       </div>
@@ -1587,10 +2234,38 @@ function pageRoom(id) {
     </div>
   </div>`;
 
-  const setGal = i => { galIdx = (i + r.gallery.length) % r.gallery.length; $("#galImg").src = r.gallery[galIdx]; $("#galCnt").textContent = `📷 ${galIdx + 1} / ${r.gallery.length}`; $$("#galThumbs img").forEach((img, k) => img.classList.toggle("on", k === galIdx)); };
+  const setGal = i => {
+    galIdx = (i + r.gallery.length) % r.gallery.length;
+    $("#galImg").src = r.gallery[galIdx];
+    $("#galCnt").textContent = `📷 ${galIdx + 1} / ${r.gallery.length}`;
+    const dl = $("#dlGalImg");
+    if (dl) { dl.href = r.gallery[galIdx]; dl.download = `homie-phong-${r.id}-${galIdx + 1}.jpg`; }
+    $$("#galThumbs img").forEach((img, k) => img.classList.toggle("on", k === galIdx));
+  };
   $$("#galThumbs img").forEach(img => img.onclick = () => setGal(+img.dataset.gi));
   const gp = $("#galPrev"); if (gp) gp.onclick = () => setGal(galIdx - 1);
   const gn = $("#galNext"); if (gn) gn.onclick = () => setGal(galIdx + 1);
+
+  /* Tiện ích xung quanh thu gọn mặc định 2 nhóm */
+  const nearbyList = NEARBY_PLACES[r.area] || NEARBY_PLACES["Linh Trung"];
+  let nbExpanded = false;
+  const renderNearby = () => {
+    const shown = nbExpanded ? nearbyList : nearbyList.slice(0, 2);
+    $("#nearbyGrid").innerHTML = shown.map(g => `<div class="nb-card"><b>${g.icon} ${esc(g.cat)}</b><ul>${g.items.map(it => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("");
+    const btn = $("#toggleNearby");
+    if (nearbyList.length <= 2) btn.hidden = true;
+    else btn.textContent = nbExpanded ? "Thu gọn tiện ích ▴" : `Xem đủ ${nearbyList.length} nhóm tiện ích xung quanh ▾`;
+  };
+  renderNearby();
+  $("#toggleNearby").onclick = () => { nbExpanded = !nbExpanded; renderNearby(); };
+  $("#roomMidBtn").onclick = () => { if (typeof window.openMidpointModal === "function") window.openMidpointModal(); };
+
+  const bsr = $("#btnSplitRoom");
+  if (bsr) bsr.onclick = () => {
+    try { sessionStorage.setItem("homie.prefillRoom", JSON.stringify(r)); } catch {}
+    toast("🤝 Đã nạp thông tin phòng vào biểu mẫu Tìm bạn ở ghép!");
+    location.hash = "#/dang-tin/o-ghep";
+  };
 
   const calc = () => {
     const rent = +$("#cRent").value || 0, util = +$("#cUtil").value || 0, total = rent + util;

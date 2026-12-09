@@ -332,7 +332,7 @@ const ROOMS = [
     area: "Bình Thọ", school: "ĐH Sư phạm Kỹ thuật", near: "Đường Võ Văn Ngân · 300m",
     postedAgo: "2 ngày trước", postedHours: 48, coords: { x: 35, y: 71 },
     img: "assets/images/shop-space-8.jpg",
-    gallery: ["assets/images/shop-space-8.jpg", "assets/images/shop-corner-10.jpg"],
+    gallery: ["assets/images/shop-space-8.jpg", "assets/images/shop-corner-10.jpg", "assets/images/room-bath.jpg"],
     rent: 8000000, slots: 1, cap: 1, gender: "all", size: 42, util: 600000, deposit: 16000000,
     fees: { elec: "Giá kinh doanh", water: "22.000đ/m³", wifi: "Tự lắp", parking: "Vỉa hè rộng 4m" },
     areaScores: { security: 90, floodFree: 85, quiet: 72, convenience: 99 },
@@ -345,7 +345,7 @@ const ROOMS = [
     area: "Hiệp Phú", school: "Khu Công nghệ cao", near: "Ngã tư Thủ Đức · 800m",
     postedAgo: "30 phút trước", postedHours: 1, coords: { x: 70, y: 52 },
     img: "assets/images/shop-corner-10.jpg",
-    gallery: ["assets/images/shop-corner-10.jpg", "assets/images/shop-space-8.jpg"],
+    gallery: ["assets/images/shop-corner-10.jpg", "assets/images/shop-space-8.jpg", "assets/images/room-bath.jpg"],
     rent: 11000000, slots: 1, cap: 1, gender: "all", size: 58, util: 800000, deposit: 22000000,
     fees: { elec: "4.000đ/kWh", water: "Miễn phí", wifi: "Có sẵn cáp quang", parking: "Hầm gửi xe" },
     areaScores: { security: 95, floodFree: 93, quiet: 88, convenience: 94 },
@@ -405,7 +405,7 @@ const ROOMS = [
     area: "Bình Thọ", school: "ĐH Sư phạm Kỹ thuật", near: "ĐH Sư phạm Kỹ thuật · 700m",
     postedAgo: "9 giờ trước", postedHours: 9, coords: { x: 40, y: 58 },
     img: "assets/images/room-clean-4.jpg",
-    gallery: ["assets/images/room-clean-4.jpg", "assets/images/room-bath.jpg"],
+    gallery: ["assets/images/room-clean-4.jpg", "assets/images/room-bath.jpg", "assets/images/room-kitchen.jpg"],
     rent: 3600000, slots: 1, cap: 2, gender: "nu", size: 22, util: 400000, deposit: 1800000,
     fees: { elec: "3.500đ/kWh", water: "100.000đ/người", wifi: "40.000đ/người", parking: "Miễn phí" },
     areaScores: { security: 93, floodFree: 84, quiet: 86, convenience: 97 },
@@ -572,3 +572,152 @@ const SEED_TICKETS = [
 ];
 
 const SEED_ANNOUNCEMENT = "🎓 Mùa nhập học TP. Thủ Đức: Miễn phí đăng tin cho thuê & ở ghép · Tặng 5 thùng carton khi đặt Chuyển Trọ qua HOMIE!";
+
+/* Ánh xạ tên phường sau sáp nhập hành chính (bật/tắt trong bộ lọc & ký gửi) */
+const MERGED_WARDS = {
+  "Linh Trung": "P. Linh Xuân (P. Linh Trung cũ)",
+  "Linh Xuân": "P. Linh Xuân (mở rộng)",
+  "Linh Chiểu": "P. Thủ Đức (P. Linh Chiểu cũ)",
+  "Bình Thọ": "P. Thủ Đức (P. Bình Thọ cũ)",
+  "Hiệp Phú": "P. Tăng Nhơn Phú (P. Hiệp Phú cũ)",
+  "Tăng Nhơn Phú": "P. Tăng Nhơn Phú (mở rộng)",
+  "Đông Hòa (gần KTX)": "P. Đông Hòa (Cụm ĐHQG)",
+};
+
+/* Từ khóa tìm kiếm nhanh trên thanh AI */
+const TOP_KEYWORDS = [
+  "Studio gần ĐH Quốc tế", "Phòng gác gỗ Linh Xuân", "Ở ghép nữ ≤ 2,5tr",
+  "Gần ĐH Ngân hàng", "Võ Văn Ngân · SPKT", "Nhà nguyên căn Khu CNC",
+  "Cho nuôi mèo", "Có ban công & máy lạnh"
+];
+
+/* Danh sách trường ĐH & điểm trung chuyển kèm tọa độ bản đồ (%) cho bộ lọc & Tìm ở giữa */
+const UNI_COORDS = [
+  { id: "uel",   name: "ĐH Kinh tế – Luật (UEL)",         short: "ĐH Kinh tế – Luật",   area: "Linh Xuân",          x: 30, y: 24, icon: "🎓" },
+  { id: "bk",    name: "ĐH Bách Khoa TP.HCM (CS2)",       short: "ĐH Bách Khoa CS2",    area: "Linh Trung",         x: 50, y: 26, icon: "⚙️" },
+  { id: "uit",   name: "ĐH Công nghệ Thông tin (UIT)",    short: "ĐH CNTT (UIT)",       area: "Linh Trung",         x: 56, y: 29, icon: "💻" },
+  { id: "khtn",  name: "ĐH Khoa học Tự nhiên (CS2)",      short: "ĐH KHTN",             area: "Linh Trung",         x: 47, y: 20, icon: "🔬" },
+  { id: "nv",    name: "ĐH KHXH & Nhân văn (CS2)",        short: "ĐH KHXH&NV",          area: "Linh Trung",         x: 42, y: 29, icon: "📚" },
+  { id: "iu",    name: "ĐH Quốc tế (IU – ĐHQG)",          short: "ĐH Quốc tế",          area: "Linh Xuân",          x: 74, y: 28, icon: "🌐" },
+  { id: "ktxb",  name: "KTX Khu B ĐHQG TP.HCM",           short: "KTX Khu B ĐHQG",      area: "Đông Hòa (gần KTX)", x: 64, y: 16, icon: "🏘️" },
+  { id: "hub",   name: "ĐH Ngân hàng TP.HCM (HUB)",       short: "ĐH Ngân hàng",        area: "Linh Chiểu",         x: 24, y: 53, icon: "🏦" },
+  { id: "ute",   name: "ĐH Sư phạm Kỹ thuật (HCMUTE)",    short: "ĐH Sư phạm Kỹ thuật", area: "Bình Thọ",           x: 40, y: 66, icon: "🛠️" },
+  { id: "nl",    name: "ĐH Nông Lâm TP.HCM",              short: "ĐH Nông Lâm",         area: "Linh Trung",         x: 36, y: 38, icon: "🌿" },
+  { id: "metro", name: "Ga Metro Thủ Đức / Vincom",       short: "Vincom Lê Văn Việt",  area: "Hiệp Phú",           x: 64, y: 63, icon: "🚇" },
+  { id: "shtp",  name: "Khu Công nghệ cao TP. Thủ Đức",   short: "Khu Công nghệ cao",   area: "Tăng Nhơn Phú",      x: 82, y: 74, icon: "🏢" },
+];
+
+/* Tiện ích xung quanh (AI tóm tắt) theo khu vực – thu gọn mặc định 2 nhóm trên trang chi tiết */
+const NEARBY_PLACES = {
+  "Linh Xuân": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Bách Hóa Xanh QL1K · 220m", "WinMart+ Linh Xuân · 350m", "Chợ Linh Xuân · 650m"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["ĐH Kinh tế – Luật (UEL) · 550m", "ĐH Quốc tế (IU) · 1,0km", "ĐH Nông Lâm · 1,4km"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Phố ẩm thực QL1K · 180m", "Highlands & The Coffee House · 450m", "Cơm sinh viên 28k–35k · 120m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["Nhà thuốc Long Châu · 240m", "Pharmacity Linh Xuân · 390m", "BV Đa khoa Hoàn Mỹ Thủ Đức · 1,6km"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Trạm xe buýt tuyến 08, 19, 33 · 200m", "Ga Metro Suối Tiên · 2,2km"] },
+    { icon: "🌳", cat: "Công viên & Thể thao", items: ["Sân cầu lông Linh Xuân · 420m", "Phòng gym sinh viên 24/7 · 310m"] },
+    { icon: "🏧", cat: "Ngân hàng & ATM", items: ["Vietcombank / BIDV ATM · 380m", "TPBank LiveBank 24/7 · 500m"] },
+    { icon: "🛍️", cat: "Trung tâm TM", items: ["GO! Dĩ An (Big C) · 1,8km", "Giga Mall Phạm Văn Đồng · 4,2km"] },
+  ],
+  "Linh Trung": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Circle K Làng ĐH · 150m", "GS25 & Bách Hóa Xanh · 280m", "Chợ đêm Làng ĐH · 520m"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["ĐH Bách Khoa CS2 · 600m", "ĐH CNTT (UIT) · 750m", "ĐH KHTN & KHXH&NV · 850m"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Khu ăn vặt Nhà văn hóa SV · 450m", "Chuỗi cafe học bài 24h · 210m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["Nhà thuốc An Khang · 290m", "Trạm Y tế P. Linh Trung · 680m"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Trạm bus tuyến 08, 10, 50, 52 · 180m", "Ga Metro ĐHQG · 1,5km"] },
+    { icon: "🌳", cat: "Công viên & Thể thao", items: ["Hồ Đá & Công viên ĐHQG · 900m", "Nhà văn hóa Sinh viên · 550m"] },
+  ],
+  "Linh Chiểu": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Co.opmart / WinMart+ Hoàng Diệu 2 · 180m", "Chợ Thủ Đức · 800m"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["ĐH Ngân hàng (HUB) · 500m", "ĐH Sư phạm Kỹ thuật · 1,1km"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Phố cafe & ẩm thực Hoàng Diệu 2 · 100m", "Katinat / Phúc Long · 320m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["Nhà thuốc Long Châu · 150m", "BV Đa khoa Khu vực Thủ Đức · 1,3km"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Ga Metro Thủ Đức · 950m", "Trạm bus Võ Văn Ngân · 350m"] },
+    { icon: "🛍️", cat: "Trung tâm TM", items: ["Vincom Plaza Thủ Đức · 650m", "Rạp CGV / Lotte Cinema · 700m"] },
+  ],
+  "Bình Thọ": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["WinMart Vincom Thủ Đức · 250m", "Bách Hóa Xanh Bác Ái · 300m"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["ĐH Sư phạm Kỹ thuật (HCMUTE) · 600m", "ĐH Ngân hàng · 900m"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Trục ẩm thực Võ Văn Ngân – Thống Nhất · 120m", "Cafe sân vườn yên tĩnh · 200m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["Long Châu Võ Văn Ngân · 190m", "BV TP. Thủ Đức · 2,1km"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Ga Metro Bình Thái & Thủ Đức · 650m", "Trạm bus tuyến 06, 08, 56 · 150m"] },
+    { icon: "🛍️", cat: "Trung tâm TM", items: ["Vincom Plaza Thủ Đức · 300m", "Nhà thiếu nhi TP. Thủ Đức · 420m"] },
+  ],
+  "Hiệp Phú": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Co.opmart Xa lộ Hà Nội · 420m", "Ministop & WinMart+ · 180m"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["ĐH Sư phạm Kỹ thuật · 1,2km", "HV Bưu chính Viễn thông CS2 · 650m"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Phố ăn uống Lê Văn Việt · 200m", "Starbucks / Highlands Vincom · 480m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["BV Quân dân Y Miền Đông · 550m", "Nhà thuốc Long Châu · 230m"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Ga Metro Thủ Đức · 700m", "Ngã tư Thủ Đức · 650m"] },
+    { icon: "🛍️", cat: "Trung tâm TM", items: ["Vincom Plaza Lê Văn Việt · 500m"] },
+  ],
+  "Tăng Nhơn Phú": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Bách Hóa Xanh Man Thiện · 260m", "Chợ Tăng Nhơn Phú · 500m"] },
+    { icon: "🎓", cat: "Trường ĐH & Công việc", items: ["Khu Công nghệ cao (SHTP) · 1,1km", "ĐH GTVT phân hiệu · 1,3km", "FPT & ĐH HUTECH CS CNC · 1,5km"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Phố ẩm thực Man Thiện · 300m", "Cafe coworking yên tĩnh · 420m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["BV Lê Văn Việt · 900m", "Pharmacity · 280m"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Ga Metro Khu Công nghệ cao · 1,6km", "Trạm bus tuyến 55, 76 · 250m"] },
+    { icon: "🌳", cat: "Công viên & Thể thao", items: ["Sân bóng & gym Man Thiện · 380m"] },
+  ],
+  "Đông Hòa (gần KTX)": [
+    { icon: "🛒", cat: "Siêu thị & CHTL", items: ["Siêu thị mini KTX Khu B · 250m", "GO! Dĩ An · 1,7km"] },
+    { icon: "🎓", cat: "Trường Đại học", items: ["KTX Khu B ĐHQG · 750m", "ĐH Quốc tế & ĐH CNTT · 1,2km"] },
+    { icon: "🍜", cat: "Ăn uống & Cafe", items: ["Khu ẩm thực Đông Hòa · 190m", "Quán cafe sân vườn học nhóm · 300m"] },
+    { icon: "🏥", cat: "Y tế & Nhà thuốc", items: ["Long Châu Đông Hòa · 340m", "BV Hoàn Mỹ Thủ Đức · 2,0km"] },
+    { icon: "🚇", cat: "Giao thông & Bus", items: ["Bến xe buýt KTX Khu B · 650m", "Ga Metro Bến xe Miền Đông mới · 2,1km"] },
+    { icon: "🌳", cat: "Công viên & Thể thao", items: ["Công viên cây xanh Đông Hòa · 400m"] },
+  ],
+};
+
+/* Đánh giá cộng đồng công khai (#/feedback & Bento trang chủ) */
+const SEED_FEEDBACKS = [
+  { id: "fb1", author: "Nguyễn Minh Thư", role: "SV Năm 3 · ĐH Kinh tế – Luật", area: "Linh Xuân", date: "06/12/2026",
+    stars: 5, mood: "🌟 Tuyệt vời", tag: "Đúng ảnh thực tế", roomId: "c1", img: "assets/images/room-loft-1.jpg",
+    text: "Mình cực kỳ ấn tượng cách HOMIE tách rõ tin chủ trọ chính chủ với tin ở ghép. Đặt lịch xem phòng chú Hùng sáng nay, chiều dọn vào luôn — giá điện nước khớp 100% bảng công khai, không hề có phí ẩn." },
+  { id: "fb2", author: "Lê Hoàng Gia Bảo", role: "Kỹ sư phần mềm · Khu CNC", area: "Linh Chiểu", date: "04/12/2026",
+    stars: 5, mood: "🌟 Tuyệt vời", tag: "Tìm phòng ở giữa", roomId: "c3", img: "assets/images/apt-service-7.jpg",
+    text: "Mình làm ở Khu CNC còn bạn học ở ĐH Ngân hàng. Dùng tính năng 'Tìm phòng ở giữa' chấm 2 điểm ra ngay căn 1PN ở Linh Chiểu đi làm đi học đều 10 phút, tiết kiệm cả đống thời gian chạy xe!" },
+  { id: "fb3", author: "Trần Mai Anh", role: "SV Năm 2 · ĐH KHTN", area: "Linh Xuân", date: "02/12/2026",
+    stars: 5, mood: "🌟 Tuyệt vời", tag: "Hợp Nhà 2 chiều", roomId: "r1", img: "assets/images/cta-living.jpg",
+    text: "Nhờ Chỉ số Hợp Nhà 2 chiều (91%) và bản mô phỏng 24h nên mình ghép trúng chị Hân cùng gu sạch sẽ, ngủ đúng giờ. Ký luôn Thỏa thuận sống chung trên web nên ở hơn 2 tháng chưa từng cãi vã." },
+  { id: "fb4", author: "Phạm Tấn Phát", role: "SV Năm 4 · ĐH Bách Khoa", area: "Linh Trung", date: "30/11/2026",
+    stars: 5, mood: "😊 Hài lòng", tag: "Chống lừa cọc", roomId: "r2", img: "",
+    text: "Hồi trước suýt mất cọc 500k vì bị giục chuyển khoản giữ chỗ. Qua HOMIE có radar cảnh báo đỏ từ khóa cọc trong chat và ẩn SĐT nên yên tâm hơn hẳn." },
+  { id: "fb5", author: "Võ Hồng Nhung", role: "Designer · Hiệp Phú", area: "Hiệp Phú", date: "27/11/2026",
+    stars: 5, mood: "🌟 Tuyệt vời", tag: "Cho nuôi thú cưng", roomId: "r3", img: "assets/images/apt-2br-3.jpg",
+    text: "Tìm bạn ở ghép chịu mèo khó vô cùng, may mà bộ lọc & chặn điểm loại của HOMIE lọc sẵn người yêu thú cưng. Mình tìm được bạn share căn 2PN sau đúng 3 ngày!" },
+  { id: "fb6", author: "Chú Hùng – Chủ trọ 18 phòng", role: "Đối tác Ký gửi chính chủ", area: "Linh Xuân", date: "25/11/2026",
+    stars: 5, mood: "😊 Hài lòng", tag: "Ký gửi nhanh", roomId: "c1", img: "",
+    text: "Gửi 4 phòng mới sơn sửa lên mục Ký gửi HOMIE, đội ngũ hỗ trợ quay video xác minh QC3 rất kỹ. Chỉ 6 ngày là lấp kín 100% sinh viên ngoan, đúng lịch hẹn." },
+  { id: "fb7", author: "Đặng Khánh Duy", role: "SV Năm 3 · ĐH SPKT", area: "Bình Thọ", date: "21/11/2026",
+    stars: 4, mood: "😊 Hài lòng", tag: "Dịch vụ chuyển trọ", roomId: "c4", img: "assets/images/sv-moving.jpg",
+    text: "Đặt xe chuyển trọ + vệ sinh trước khi dọn vào ngay trên web, giá niêm yết 250k không phát sinh. Trừ nhẹ 1 sao vì hôm đó mưa nên xe tới trễ 10 phút, nhưng anh tài xế rất nhiệt tình." },
+  { id: "fb8", author: "Ngô Hoàng Nam", role: "Trưởng nhóm 4 bạn · SHTP", area: "Tăng Nhơn Phú", date: "18/11/2026",
+    stars: 5, mood: "🌟 Tuyệt vời", tag: "Minh bạch phí", roomId: "c5", img: "assets/images/house-full-6.jpg",
+    text: "Tin môi giới trên HOMIE ghi thẳng 'Miễn phí người thuê', xem đúng nhà nguyên căn 3PN giếng trời như ảnh, ký hợp đồng trực tiếp với chủ nhà cực kỳ rõ ràng." },
+];
+
+/* Bảng vinh danh Chủ trọ & Chuyên viên hỗ trợ tiêu biểu */
+const TOP_SUPPORTERS = [
+  { id: "l1", name: "Chú Hùng", role: "Chủ trọ chính chủ · Linh Xuân", rating: 4.9, deals: 14, response: "≤ 15 phút", badge: "🏆 Chủ trọ 5★ Q4" },
+  { id: "l2", name: "Chị Lan – An Gia House", role: "Quản lý CHDV · Linh Chiểu", rating: 4.8, deals: 22, response: "≤ 20 phút", badge: "✨ Tỷ lệ lấp đầy 98%" },
+  { id: "l3", name: "Anh Tuấn – Thủ Đức Realty", role: "Môi giới xác thực · Bình Thọ", rating: 4.6, deals: 19, response: "≤ 25 phút", badge: "✓ 0đ phí người thuê" },
+  { id: "s1", name: "Ngọc Vy (Host HOMIE)", role: "Chuyên viên QC3 & Video 3 bên", rating: 5.0, deals: 48, response: "≤ 10 phút", badge: "🛡️ An toàn xuất sắc" },
+];
+
+/* Dự án / Nhà trọ đã ký gửi lấp đầy tiêu biểu (#/ky-gui) */
+const CONSIGN_CASES = [
+  { title: "Chuỗi Studio An Gia · Linh Xuân", area: "Linh Xuân", rooms: "12 / 12 căn", fillRate: "100%", days: "7 ngày", avgRent: "5,2 tr/tháng", img: "assets/images/apt-studio-5.jpg", note: "Quay video QC3 + ghép nhóm sinh viên ĐH Quốc tế." },
+  { title: "Nhà trọ gác gỗ Chú Hùng · QL1K", area: "Linh Xuân", rooms: "18 / 18 phòng", fillRate: "100%", days: "6 ngày", avgRent: "3,8 tr/tháng", img: "assets/images/room-loft-1.jpg", note: "Gắn nhãn Chính chủ, điện nước minh bạch, 0% nợ tiền phòng." },
+  { title: "Nhà phố 3PN Giếng trời · Man Thiện", area: "Tăng Nhơn Phú", rooms: "Nguyên căn", fillRate: "100%", days: "4 ngày", avgRent: "9,5 tr/tháng", img: "assets/images/house-full-6.jpg", note: "Kết nối nhóm 4 kỹ sư Khu CNC ký hợp đồng 12 tháng." },
+];
+
+/* Danh sách yêu cầu ký gửi mẫu (hiển thị & xử lý trong Admin #/quan-tri) */
+const SEED_CONSIGNMENTS = [
+  { id: "KG-2601", ownerName: "Cô Mai Hương", phone: "0907 512 889", type: "phong-tro", count: 6, area: "Linh Trung",
+    useMerged: false, address: "Hẻm 84 Đường số 6, P. Linh Trung", rent: 3600000, service: "ky-gui-full",
+    note: "6 phòng mới sơn sửa xong, có máy lạnh & gác gỗ, muốn HOMIE quay video QC3.", status: "pending", at: Date.now() - 3600 * 1000 * 5 },
+  { id: "KG-2602", ownerName: "Anh Minh Đức", phone: "0918 774 321", type: "can-ho", count: 2, area: "Bình Thọ",
+    useMerged: true, address: "Đường Bác Ái, P. Thủ Đức (P. Bình Thọ cũ)", rent: 6200000, service: "dang-tin-qc3",
+    note: "2 căn studio full nội thất gần Ga Metro, ưu tiên sinh viên/NVVP ở lâu dài.", status: "contacted", at: Date.now() - 3600 * 1000 * 28 },
+];

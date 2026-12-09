@@ -913,10 +913,9 @@ html, body { overflow-x: clip; }
 
 /* ---------- Auto-hide Floating Glass Pill Header ---------- */
 .topbar {
-  transition: transform .28s cubic-bezier(.22, 1, .36, 1), background .25s ease, border-color .25s ease, box-shadow .25s ease;
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
   box-shadow: 0 6px 24px -18px rgba(4, 23, 43, .22);
 }
-.topbar.nav-hidden { transform: translateY(calc(-100% - 6px)); }
 .topbar-inner { gap: 12px; height: 64px; justify-content: space-between; }
 
 .nav {
@@ -935,7 +934,7 @@ html, body { overflow-x: clip; }
 .nav > a.nav-mobile-only { display: none; }
 .nav > a.nav-admin[hidden] { display: none !important; }
 .nav > a:hover, .nav-dd-trigger:hover { background: var(--blue-100); color: var(--blue-700); text-decoration: none; }
-.nav > a.active, .nav-dd-trigger.active { background: var(--blue-600); color: #fff; font-weight: 700; }
+.nav > a.active, .nav .nav-dd-trigger.active { background: var(--blue-600); color: #fff; font-weight: 700; }
 .nav a.nav-admin { background: #fff1f2; color: #be123c; border-radius: 99px; }
 .nav a.nav-admin.active, .nav a.nav-admin:hover { background: #be123c; color: #fff; }
 .topbar-actions { margin-left: 0; flex: none; gap: 6px; }
@@ -988,7 +987,7 @@ body.is-home .topbar {
 }
 .topbar.over-hero .nav > a, .topbar.over-hero .nav-dd-trigger { color: rgba(255, 255, 255, .92); }
 .topbar.over-hero .nav > a:hover, .topbar.over-hero .nav-dd-trigger:hover { background: rgba(255, 255, 255, .16); color: #fff; }
-.topbar.over-hero .nav > a.active, .topbar.over-hero .nav-dd-trigger.active { background: #fff; color: var(--navy-950); }
+.topbar.over-hero .nav > a.active, .topbar.over-hero .nav .nav-dd-trigger.active { background: #fff; color: var(--navy-950); }
 .topbar.over-hero .icon-btn { background: rgba(4, 23, 43, .46); border-color: rgba(255, 255, 255, .24); color: #fff; backdrop-filter: blur(12px); }
 .topbar.over-hero .icon-btn:hover { background: rgba(255, 255, 255, .2); }
 .topbar.over-hero .user-chip { background: rgba(255, 255, 255, .92); color: var(--navy-950); border-color: transparent; }
@@ -1114,8 +1113,8 @@ body.is-home-top .topbar.over-hero .btn-primary:hover { background: var(--blue-5
   text-shadow: 0 22px 60px rgba(4, 23, 43, .55);
 }
 .hero-ed-sub {
-  font-size: clamp(.88rem, 1.25vw, 1.04rem); color: rgba(235, 245, 255, .93);
-  max-width: 600px; margin: 0 auto 16px; font-weight: 500;
+  font-size: clamp(.74rem, .92vw, .84rem); line-height: 1.5; color: rgba(235, 245, 255, .86);
+  max-width: 500px; margin: 0 auto 14px; font-weight: 400;
 }
 .hero-ed-pills { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
 .hero-ed-pills span {

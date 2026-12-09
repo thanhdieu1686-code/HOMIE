@@ -309,8 +309,7 @@ function syncTopbarMode() {
   tb.classList.toggle("over-hero", overHero);
   document.body.classList.toggle("is-home-top", overHero);
 
-  if (y > 140 && y - lastScrollY > 10 && !navOpen) tb.classList.add("nav-hidden");
-  else if (y < lastScrollY - 4 || y <= 140 || navOpen) tb.classList.remove("nav-hidden");
+  tb.classList.remove("nav-hidden");
   lastScrollY = y;
 }
 window.addEventListener("scroll", syncTopbarMode, { passive: true });

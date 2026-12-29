@@ -11,13 +11,15 @@ const POSTER_TYPES = {
   "quan-ly":    { label: "Quản lý tòa nhà",   short: "Quản lý",    icon: "🏢", cls: "b-verified" },
   "moi-gioi":   { label: "Môi giới xác thực", short: "Môi giới",   icon: "💼", cls: "b-field" },
   "nguoi-thue": { label: "Người đang thuê",   short: "Ở ghép",     icon: "🤝", cls: "b-purple" },
+  "doi-tac":    { label: "Đối tác dịch vụ",   short: "Đối tác",    icon: "🚚", cls: "b-field" },
 };
 
 /* Nhãn vai trò phân quyền (RBAC Demo) */
 const ROLE_META = {
-  user:  { label: "Người tìm phòng / Ở ghép", short: "Thành viên", icon: "👤", cls: "b-verified" },
-  host:  { label: "Chủ trọ / Đối tác cho thuê", short: "Chủ trọ",   icon: "🏠", cls: "b-room" },
-  admin: { label: "Quản trị viên hệ thống",   short: "Admin",      icon: "⚙️", cls: "b-warn" },
+  user:    { label: "Người tìm phòng / Ở ghép",    short: "Thành viên", icon: "👤", cls: "b-verified" },
+  host:    { label: "Chủ trọ / Đối tác cho thuê",  short: "Chủ trọ",    icon: "🏠", cls: "b-room" },
+  partner: { label: "Đối tác Dịch vụ Dọn nhà",     short: "Đối tác",    icon: "🚚", cls: "b-field" },
+  admin:   { label: "Quản trị viên hệ thống",      short: "Admin",      icon: "⚙️", cls: "b-warn" },
 };
 
 /* 4 Tài khoản demo mẫu cho 3 nhóm quyền (email / mật khẩu) */
@@ -44,6 +46,14 @@ const DEMO_ACCOUNTS = [
     budget: [3.0, 15.0], pref: "all", tier: "verified", roomVerified: true, phone: "0938 668 999",
     bio: "Chuyên viên ký gửi căn hộ, nhà nguyên căn & mặt bằng TP. Thủ Đức. Đã xác thực danh tính HOMIE, miễn phí xem phòng cho khách thuê.",
     a: { sleep: 3, wake: 2, clean: 4, noise: 3, guests: 3, cook: 2, share: 2, money: 2, social: 4, smoke: 2, pets: 3 },
+    imp: ["money"],
+  },
+  {
+    id: "partner1", email: "doitac@homie.vn", pass: "123456", accountRole: "partner", posterType: "doi-tac",
+    name: "Chuyển Trọ 247 (Đối tác)", gender: "nam", age: 32, job: "Đối tác dịch vụ cụm Thủ Đức", role: "tim-phong", area: "Linh Trung",
+    budget: [2.0, 4.0], pref: "all", tier: "verified", roomVerified: false, phone: "0905 777 247",
+    bio: "Đối tác vận chuyển & đóng gói sinh viên đạt 4,8★ cụm ĐH TP. Thủ Đức, niêm yết giá chuẩn trong Checklist Dọn Vào Phòng Mới.",
+    a: { sleep: 2, wake: 1, clean: 4, noise: 2, guests: 2, cook: 3, share: 3, money: 2, social: 4, smoke: 1, pets: 3 },
     imp: ["money"],
   },
   {
@@ -181,6 +191,8 @@ const PROFILES = [
     budget: [1.8, 2.5], tier: "verified", roomVerified: true, fieldChecked: true, status: "active",
     a: { sleep: 3, wake: 2, clean: 4, noise: 2, guests: 2, cook: 4, share: 3, money: 3, social: 3, smoke: 1, pets: 3 },
     imp: ["clean", "smoke", "noise"],
+    sjt: { light: "A", guest: "B", dish: "C", elec: "B", ac: "A", call: "B", key: "B", late: "B" },
+    sjtDeal: ["guest", "key"],
     bio: "Năm 3 Kinh tế – Luật, hay nấu ăn tối, thích phòng gọn gàng thơm tho. Tìm 1 bạn nữ ở ghép phòng có gác gần trường.",
     trust: 4.8, stays: 2, joined: "03/2026",
     reviews: [
@@ -190,6 +202,8 @@ const PROFILES = [
     budget: [1.5, 2.2], tier: "verified", roomVerified: false, fieldChecked: false, status: "active",
     a: { sleep: 4, wake: 4, clean: 3, noise: 3, guests: 2, cook: 2, share: 2, money: 2, social: 2, smoke: 1, pets: 3 },
     imp: ["smoke", "money"],
+    sjt: { light: "B", guest: "B", dish: "B", elec: "C", ac: "A", call: "A", key: "B", late: "B" },
+    sjtDeal: ["elec"],
     bio: "Dev part-time, hay code đêm nhưng luôn đeo tai nghe. Không hút thuốc, không nhậu. Cần tìm bạn nam cùng đi thuê phòng wifi mạnh.",
     trust: 4.6, stays: 1, joined: "05/2026",
     reviews: [ { by: "Quốc Bảo", when: "D+30", stars: 4.5, text: "Khoa sống tự lập, ít nói nhưng rất đúng hẹn chuyển tiền phòng." } ] },
@@ -197,6 +211,8 @@ const PROFILES = [
     budget: [1.2, 1.8], tier: "verified", roomVerified: false, fieldChecked: false, status: "active",
     a: { sleep: 2, wake: 2, clean: 4, noise: 1, guests: 1, cook: 3, share: 2, money: 3, social: 3, smoke: 1, pets: 2 },
     imp: ["noise", "guests", "smoke"],
+    sjt: { light: "C", guest: "C", dish: "C", elec: "B", ac: "B", call: "C", key: "C", late: "C" },
+    sjtDeal: ["light", "guest", "call"],
     bio: "Năm 2 Ngôn ngữ Anh, ngủ sớm dậy sớm chạy bộ, nấu ăn lành mạnh. Mong tìm bạn nữ yên tĩnh, sạch sẽ để ở ghép lâu dài.",
     trust: 5.0, stays: 1, joined: "08/2026",
     reviews: [ { by: "Bảo Ngân", when: "D+7", stars: 5, text: "Vy cực kỳ dễ thương, giữ phòng sạch, tôn trọng giờ học của mình." } ] },
@@ -204,6 +220,8 @@ const PROFILES = [
     budget: [1.6, 2.0], tier: "verified", roomVerified: true, fieldChecked: false, status: "active",
     a: { sleep: 4, wake: 3, clean: 3, noise: 4, guests: 3, cook: 3, share: 4, money: 4, social: 4, smoke: 3, pets: 4 },
     imp: ["social"],
+    sjt: { light: "B", guest: "A", dish: "B", elec: "A", ac: "A", call: "A", key: "A", late: "A" },
+    sjtDeal: [],
     bio: "Năm 4 Cơ khí, vui tính, cuối tuần hay rủ bạn đá banh. Phòng 3 người còn thiếu 1, có ban công rộng rất thoáng.",
     trust: 4.3, stays: 3, joined: "01/2026",
     reviews: [
@@ -213,6 +231,8 @@ const PROFILES = [
     budget: [2.5, 3.5], tier: "verified", roomVerified: true, fieldChecked: true, status: "active",
     a: { sleep: 3, wake: 2, clean: 5, noise: 2, guests: 2, cook: 4, share: 2, money: 2, social: 2, smoke: 1, pets: 5 },
     imp: ["clean", "pets"],
+    sjt: { light: "A", guest: "B", dish: "C", elec: "C", ac: "B", call: "B", key: "C", late: "C" },
+    sjtDeal: ["dish", "key"],
     bio: "Designer làm hybrid, nuôi 1 bé mèo Anh lông ngắn rất ngoan. Căn hộ 2PN gần Vincom Lê Văn Việt, còn trống 1 phòng riêng.",
     trust: 4.9, stays: 2, joined: "02/2026",
     reviews: [ { by: "Hồng Nhung", when: "D+30", stars: 5, text: "Chị Linh chu đáo, căn hộ sạch sẽ. Bé mèo siêu hiền." } ] },
@@ -220,12 +240,16 @@ const PROFILES = [
     budget: [1.2, 1.7], tier: "basic", roomVerified: false, fieldChecked: false, status: "active",
     a: { sleep: 5, wake: 5, clean: 2, noise: 5, guests: 4, cook: 1, share: 4, money: 4, social: 5, smoke: 4, pets: 3 },
     imp: ["social"],
+    sjt: { light: "B", guest: "A", dish: "B", elec: "A", ac: "A", call: "A", key: "A", late: "A" },
+    sjtDeal: [],
     bio: "Mê game và bóng rổ, thức khuya, cởi mở dễ làm quen. Có hút thuốc ngoài ban công. Tìm phòng giá mềm gần SPKT.",
     trust: 0, stays: 0, joined: "11/2026", reviews: [] },
   { id: "p7", name: "Bảo Trân", gender: "nu", age: 21, job: "ĐH Ngân hàng", role: "co-phong", area: "Bình Thọ",
     budget: [1.5, 2.0], tier: "verified", roomVerified: true, fieldChecked: true, status: "active",
     a: { sleep: 3, wake: 3, clean: 4, noise: 3, guests: 2, cook: 3, share: 3, money: 3, social: 4, smoke: 2, pets: 2 },
     imp: ["money", "clean"],
+    sjt: { light: "A", guest: "B", dish: "A", elec: "C", ac: "A", call: "B", key: "B", late: "C" },
+    sjtDeal: ["elec", "late"],
     bio: "Năm 3 Tài chính, thích lên kế hoạch chi tiêu chung minh bạch. Phòng 2 người ngay đường Võ Văn Ngân.",
     trust: 4.7, stays: 2, joined: "04/2026",
     reviews: [ { by: "Tú Uyên", when: "D+30", stars: 4.5, text: "Trân siêu ngăn nắp, bảng chia tiền minh bạch hàng tháng." } ] },
@@ -233,6 +257,8 @@ const PROFILES = [
     budget: [2.0, 3.0], tier: "verified", roomVerified: false, fieldChecked: false, status: "active",
     a: { sleep: 2, wake: 1, clean: 4, noise: 2, guests: 1, cook: 4, share: 3, money: 3, social: 2, smoke: 1, pets: 1 },
     imp: ["pets", "clean", "time"],
+    sjt: { light: "C", guest: "C", dish: "C", elec: "C", ac: "C", call: "C", key: "C", late: "C" },
+    sjtDeal: ["light", "guest", "key"],
     bio: "Kỹ sư làm ở Khu Công nghệ cao, sáng đi làm sớm, tối tập gym. Cần nơi yên tĩnh, không thú cưng (dị ứng lông).",
     trust: 4.8, stays: 1, joined: "06/2026",
     reviews: [ { by: "Hoàng Nam", when: "D+30", stars: 5, text: "Kiệt sống kỷ luật, sạch sẽ, nấu ăn rất ngon." } ] },
@@ -240,6 +266,8 @@ const PROFILES = [
     budget: [1.4, 2.0], tier: "verified", roomVerified: false, fieldChecked: false, status: "active",
     a: { sleep: 3, wake: 3, clean: 3, noise: 3, guests: 3, cook: 3, share: 3, money: 3, social: 4, smoke: 1, pets: 4 },
     imp: ["smoke"],
+    sjt: { light: "A", guest: "A", dish: "B", elec: "B", ac: "A", call: "A", key: "B", late: "A" },
+    sjtDeal: [],
     bio: "Năm 2 Sinh học, vui vẻ, thích trồng cây và mèo. Muốn tìm bạn nữ hòa đồng để cùng đi thuê phòng quanh Làng ĐH.",
     trust: 4.5, stays: 1, joined: "07/2026",
     reviews: [ { by: "Thanh Tâm", when: "D+7", stars: 4.5, text: "Duyên dễ thương, phòng lúc nào cũng có cây xanh." } ] },
@@ -247,6 +275,8 @@ const PROFILES = [
     budget: [2.0, 2.8], tier: "verified", roomVerified: true, fieldChecked: false, status: "active",
     a: { sleep: 3, wake: 3, clean: 4, noise: 2, guests: 2, cook: 2, share: 2, money: 2, social: 3, smoke: 1, pets: 2 },
     imp: ["noise", "clean"],
+    sjt: { light: "A", guest: "B", dish: "C", elec: "C", ac: "B", call: "B", key: "B", late: "B" },
+    sjtDeal: ["call"],
     bio: "Học Logistics, tiếng Anh tốt, hay học nhóm online buổi tối. Studio có máy lạnh & bếp riêng, tìm 1 bạn nam gọn gàng.",
     trust: 4.6, stays: 1, joined: "03/2026",
     reviews: [ { by: "Minh Trí", when: "D+30", stars: 4.5, text: "Phúc ngăn nắp, tôn trọng không gian riêng." } ] },
@@ -720,4 +750,146 @@ const SEED_CONSIGNMENTS = [
   { id: "KG-2602", ownerName: "Anh Minh Đức", phone: "0918 774 321", type: "can-ho", count: 2, area: "Bình Thọ",
     useMerged: true, address: "Đường Bác Ái, P. Thủ Đức (P. Bình Thọ cũ)", rent: 6200000, service: "dang-tin-qc3",
     note: "2 căn studio full nội thất gần Ga Metro, ưu tiên sinh viên/NVVP ở lâu dài.", status: "contacted", at: Date.now() - 3600 * 1000 * 28 },
+];
+
+
+/* ==========================================================
+   PHASE 5: QUIZ TẦNG 2 (8 TÌNH HUỐNG SỐNG) + GÓI DỊCH VỤ PHÂN VAI TRÒ
+   ========================================================== */
+
+/* Bộ Quiz Tình huống Sống Tầng 2 (Situational Judgment Test · 8 tình huống thực tế)
+   Đáp án trung tính (không đúng/sai), đo ngưỡng chịu đựng & phong cách giải quyết xung đột */
+const SJT_QUESTIONS = [
+  {
+    key: "light", axis: "Giờ giấc & Tiếng ồn", icon: "💡",
+    title: "23h30 chạy deadline, đèn bàn & tiếng gõ phím",
+    scenario: "23h30 bạn cần ngủ sớm cho ca học/làm sáng mai, nhưng bạn cùng phòng vẫn đang bật đèn bàn chạy deadline và gõ bàn phím.",
+    outputHint: "Xác định độ nhạy ánh sáng/tiếng ồn; chốt Quy tắc giờ tắt đèn.",
+    clause: "Sau 22h30 tắt đèn trần chính, chỉ dùng đèn bàn ánh sáng ấm góc khuất và phím êm/tai nghe; người nhạy sáng có thể trao đổi trước khi đến mùa thi.",
+    options: [
+      { code: "A", style: "thang-than", short: "Nhắc nhẹ trực tiếp", label: "Nhắc nhẹ trực tiếp để bạn giảm ánh sáng đèn bàn và gõ phím êm hơn." },
+      { code: "B", style: "linh-hoat",  short: "Tự thích nghi 1–2 lần/tuần", label: "Tự dùng bịt tai / bịt mắt ngủ nếu chỉ thỉnh thoảng (1–2 lần/tuần)." },
+      { code: "C", style: "ky-luat",    short: "Thỏa thuận khung giờ tắt đèn cứng", label: "Cần thỏa thuận cứng khung giờ tắt đèn chung tuyệt đối ngay từ đầu." },
+    ],
+  },
+  {
+    key: "guest", axis: "Dẫn bạn bè về phòng", icon: "🚪",
+    title: "Cuối tuần rủ bạn thân sang phòng chơi / ngủ lại",
+    scenario: "Cuối tuần, bạn cùng phòng muốn rủ 1–2 người bạn thân sang phòng ăn uống hoặc ở lại qua đêm.",
+    outputHint: "Gắn cờ Tiêu chí bắt buộc (Deal-breaker) lọc cứng trước khi ghép.",
+    clause: "Khách đến chơi phải báo trước tối thiểu 3 tiếng; thống nhất rõ chỉ đón khách ban ngày (rời đi trước 22h) và chỉ ngủ qua đêm khi cả hai đồng ý.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Thoải mái nếu báo trước & dọn sạch", label: "Thoải mái miễn báo trước vài tiếng và cùng dọn gọn gàng sau đó." },
+      { code: "B", style: "thang-than", short: "Chỉ chơi ban ngày, không ngủ lại", label: "Chỉ đồng ý cho bạn ghé chơi ban ngày, không nhận khách ngủ qua đêm." },
+      { code: "C", style: "ky-luat",    short: "Ưu tiên riêng tư tuyệt đối", label: "Ưu tiên không gian riêng tư tuyệt đối, hạn chế đưa người lạ về phòng." },
+    ],
+  },
+  {
+    key: "dish", axis: "Vệ sinh & Dùng chung đồ", icon: "🧼",
+    title: "Chén bát để qua đêm 2 ngày liền chưa dọn",
+    scenario: "Đã đến lượt trực nhật nhưng bồn rửa vẫn còn chén bát để qua đêm 2 ngày liền chưa được rửa dọn.",
+    outputHint: "Đo phong cách góp ý (thẳng thắn vs. mềm mỏng) & chốt kỷ luật trực nhật.",
+    clause: "Áp dụng nguyên tắc 'ăn xong rửa trong ngày', tách khu vực/rổ đồ cá nhân riêng và luân phiên trực nhật WC – quét lau mỗi tuần.",
+    options: [
+      { code: "A", style: "thang-than", short: "Nhắc thẳng trong nhóm chat", label: "Nhắc thẳng trong nhóm chat phòng để cùng xử lý ngay trong ngày." },
+      { code: "B", style: "linh-hoat",  short: "Dọn giúp lần đầu, lặp lại mới góp ý", label: "Dọn giúp lần đầu cho êm chuyện, nếu lặp lại sẽ ngồi trao đổi lại quy tắc." },
+      { code: "C", style: "ky-luat",    short: "Quy tắc cứng & tách rổ đồ riêng", label: "Đưa quy tắc cứng 'ăn xong rửa trong ngày' vào Thỏa thuận và tách rổ đồ riêng." },
+    ],
+  },
+  {
+    key: "elec", axis: "Tiền bạc & Điện nước", icon: "⚡",
+    title: "Tiền điện tăng +300.000đ do lệch thời gian dùng máy lạnh",
+    scenario: "Tháng này tiền điện tăng thêm 300.000đ vì một người ở phòng bật máy lạnh cả ngày, người kia đi học/làm đến tối mới về.",
+    outputHint: "Giúp Host chốt điều khoản chia chi phí sinh hoạt công bằng.",
+    clause: "Thống nhất khung giờ bật máy lạnh chung (ví dụ 21h–6h); nếu phát sinh dùng ban ngày thường xuyên sẽ chia theo tỷ lệ thỏa thuận và chụp công tơ chốt cuối tháng.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Chia đều 50/50 cho thoải mái", label: "Luôn chia đều 50/50 cho thoải mái, không cần tính toán quá chi li." },
+      { code: "B", style: "thang-than", short: "Chốt khung giờ bật hoặc chia tỷ lệ", label: "Thống nhất khung giờ bật máy lạnh chung hoặc chia lại tỷ lệ hợp lý." },
+      { code: "C", style: "ky-luat",    short: "Theo công tơ / bảng chia minh bạch", label: "Minh bạch chỉ số điện/nước định kỳ theo bảng chia tiền chốt ngay đầu tháng." },
+    ],
+  },
+  {
+    key: "ac", axis: "Điều hòa & Nhiệt độ", icon: "❄️",
+    title: "Lệch nhiệt độ phòng: 24°C mát sâu vs. 27°C dễ lạnh",
+    scenario: "Bạn thích để máy lạnh 24°C cho mát sâu, còn bạn cùng phòng dễ cảm lạnh chỉ chịu được 27°C kèm quạt gió nhẹ.",
+    outputHint: "Chốt ngưỡng nhiệt độ dung hòa tránh khó ngủ mỗi đêm.",
+    clause: "Đặt điều hòa ở mức trung gian 26°C kèm quạt cá nhân cho người dễ nóng, hoặc hẹn giờ tắt điều hòa sau 2 tiếng ngủ sâu.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Mức trung gian 26°C + quạt riêng", label: "Đặt mức trung gian 26°C, ai thấy nóng dùng thêm quạt mini cá nhân." },
+      { code: "B", style: "thang-than", short: "Hẹn giờ 2 tiếng đầu giấc rồi chuyển quạt", label: "Bật mát 2 tiếng đầu giấc rồi hẹn giờ tắt tự động để cả hai dễ ngủ." },
+      { code: "C", style: "ky-luat",    short: "Thống nhất nhiệt độ cố định trước khi vào", label: "Cần thống nhất cố định 1 mức nhiệt độ rõ ràng trước khi ký nhận phòng." },
+    ],
+  },
+  {
+    key: "call", axis: "Học / Họp online tại phòng", icon: "🎧",
+    title: "Gọi video, học nhóm online buổi tối trong phòng",
+    scenario: "Bạn cùng phòng thường xuyên có lịch học nhóm online hoặc gọi video với gia đình, bạn bè vào khung 20h–23h ngay trong phòng.",
+    outputHint: "Định rõ ranh giới âm thanh cho giờ học & nghỉ ngơi buổi tối.",
+    clause: "Gọi điện/họp online bắt buộc đeo tai nghe và hạ giọng sau 21h30; cuộc gọi kéo dài quá 22h ưu tiên di chuyển ra ban công/hành lang.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Đeo tai nghe, nói vừa phải là ổn", label: "Chỉ cần đeo tai nghe và giữ âm lượng giọng nói vừa phải là được." },
+      { code: "B", style: "thang-than", short: "Báo trước & ra ngoài nếu quá 22h", label: "Báo trước lịch họp và chủ động ra ban công/hành lang nếu quá 22h." },
+      { code: "C", style: "ky-luat",    short: "Ưu tiên phòng yên tĩnh tuyệt đối", label: "Ưu tiên phòng hoàn toàn yên tĩnh buổi tối; các cuộc họp/gọi dài nên ra ngoài." },
+    ],
+  },
+  {
+    key: "key", axis: "An ninh & Chìa khóa", icon: "🔐",
+    title: "Quản lý chìa khóa phụ & khóa cửa an toàn",
+    scenario: "Bạn cùng phòng muốn đánh thêm chìa khóa phụ cho người thân/người yêu tiện qua gửi đồ khi cả hai đi học.",
+    outputHint: "Bảo vệ tài sản cá nhân & thiết lập nguyên tắc an ninh phòng.",
+    clause: "Không giao chìa khóa hoặc mã vân tay cho người ngoài phòng; luôn khóa chốt trong khi ở nhà và khóa 2 lớp khi ra ngoài.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Đồng ý nếu báo trước & chỉ lấy đồ", label: "Có thể đồng ý với người thân ruột thịt nếu báo trước thời điểm ghé." },
+      { code: "B", style: "thang-than", short: "Không giao chìa phụ cho người ngoài", label: "Tuyệt đối không giao chìa phụ cho người ngoài phòng để tránh rủi ro tài sản." },
+      { code: "C", style: "ky-luat",    short: "Khóa 2 lớp 24/7, đổi mã khi đổi người", label: "Cam kết khóa 2 lớp 24/7, không sao chép chìa và đổi mã khóa khi có thay đổi người ở." },
+    ],
+  },
+  {
+    key: "late", axis: "Hóa đơn & Đóng tiền trễ", icon: "🧾",
+    title: "Đến hạn ngày 05 nhưng bạn kẹt tiền xin ứng trước 5–7 ngày",
+    scenario: "Đến hạn ngày 05 đóng tiền phòng và điện nước cho chủ nhà, nhưng bạn cùng phòng kẹt lịch chuyển trợ cấp nên xin ứng giúp 5–7 ngày.",
+    outputHint: "Xác định ranh giới tài chính tránh ngại ngùng khi sống chung.",
+    clause: "Mỗi người tự chuyển phần tiền phòng đúng ngày 05 hằng tháng; trường hợp bất khả kháng cần báo trước tối thiểu 3 ngày và thống nhất ngày hoàn rõ ràng.",
+    options: [
+      { code: "A", style: "linh-hoat",  short: "Hỗ trợ 1 lần nếu hẹn ngày rõ", label: "Có thể hỗ trợ ứng giúp 1 lần nếu bạn hẹn ngày hoàn lại cụ thể." },
+      { code: "B", style: "thang-than", short: "Tự đóng phần mình trực tiếp chủ nhà", label: "Mỗi người tự đóng phần mình trực tiếp với chủ nhà, hạn chế ứng tiền hộ." },
+      { code: "C", style: "ky-luat",    short: "Ghi rõ mốc đóng tiền & quỹ dự phòng", label: "Ghi rõ ngày chốt thanh toán trong Thỏa thuận và thống nhất trách nhiệm khi trễ hạn." },
+    ],
+  },
+];
+
+/* Kịch bản Host 3 bên chuẩn hóa 4 bước (20–25 phút/phiên) */
+const HOST_4_STEPS = [
+  { step: "Bước 1", time: "3 phút", title: "Mở đầu & xác nhận nguyên tắc", goal: "Tạo tâm lý thoải mái, công bằng.", desc: "Host nêu rõ vai trò trung lập, rà soát tiêu chí bắt buộc (hút thuốc, thú cưng, khách ngủ lại) và nhắc cam kết 0 lưu ảnh CCCD." },
+  { step: "Bước 2", time: "7–8 phút", title: "Trao đổi thẳng điểm lệch từ Quiz Tầng 2", goal: "Tìm hiểu thói quen thật thay vì xã giao.", desc: "Host mở trực tiếp Bảng đối chiếu điểm lệch từ 8 tình huống sống để hai bên nói rõ giới hạn chịu đựng." },
+  { step: "Bước 3", time: "8–10 phút", title: "Thống nhất quy tắc bù trừ", goal: "Biến khác biệt thành quy tắc rõ ràng.", desc: "Host gợi ý điều khoản mẫu (đèn bàn/tai nghe sau 22h30, báo trước khi có khách, khung giờ máy lạnh & chia tiền điện)." },
+  { step: "Bước 4", time: "3–4 phút", title: "Ký Thỏa thuận hoặc rút lui an toàn", goal: "Bảo vệ quyền lợi trước khi đặt cọc.", desc: "Hai bên bấm ký Thỏa thuận sống chung điện tử; nếu không thể dung hòa, rút lui văn minh (0 mất cọc) và bảo lưu gói 30 ngày." },
+];
+
+/* 4 Cam kết bảo vệ người mua gói HOMIE Verified */
+const RISK_GUARANTEES = [
+  { icon: "⏱️", title: "Cam kết SLA ≤ 14 ngày (≥ 2 ứng viên ≥ 70%)", desc: "Ngày thứ 7 rà soát & ghim ưu tiên hồ sơ. Hết 14 ngày chưa đủ ≥ 2 ứng viên Verified đạt ≥ 70% được chọn: Gia hạn miễn phí +30 ngày & tặng 1 phiên Host, HOẶC hoàn tiền 100% (chưa Video 1-1) / 70% (chưa dùng Host) / 40% (mới dùng 1 phiên Host)." },
+  { icon: "🤝", title: "Họp Host xong thấy không hợp → 0 mất cọc", desc: "Hai bên rút lui văn minh trước khi đặt cọc; bảo lưu toàn bộ gói trong 30 ngày để tiếp tục ghép ứng viên tiếp theo với phiên Host thứ 2." },
+  { icon: "⚡", title: "Thẻ Ưu tiên đổi bạn 0đ (Fast-track 48h)", desc: "Phát hiện bạn cùng phòng khai gian lối sống hoặc vi phạm nghiêm trọng ở mốc D+7: trừ sao / khóa tài khoản người vi phạm và cấp ngay Thẻ đổi bạn miễn phí trong 48h cho người bị ảnh hưởng." },
+  { icon: "❄️", title: "Đóng băng bảo lưu gói tối đa 06 tháng", desc: "Nếu tự tìm được bạn bên ngoài hoặc tạm hoãn nhu cầu (chưa dùng phiên Host nào), được đóng băng bảo lưu lên đến 6 tháng và nhận mã ưu đãi giới thiệu bạn (Referral)." },
+];
+
+/* Quy trình xử lý sự cố 3 cấp độ sau khi dọn vào */
+const INCIDENT_3_LEVELS = [
+  { lv: "Cấp độ 1", sla: "Hòa giải ≤ 48h", cls: "b-verified", title: "Lệch nhẹ trong sinh hoạt (mốc D+7 / D+30)", desc: "CSKH nhắc lại nội dung Thỏa thuận sống chung điện tử đã ký để hai bên tự điều chỉnh, hoặc sắp xếp phiên hòa giải trung lập trong ≤ 48 giờ." },
+  { lv: "Cấp độ 2", sla: "Fast-track 48h", cls: "b-field", title: "Khai sai lối sống / vi phạm nghiêm trọng thỏa thuận", desc: "Đối chiếu dữ liệu & chứng cứ hai bên, trừ trực tiếp Điểm tín nhiệm (★) của người vi phạm và cấp ngay Thẻ Ưu tiên ghép lại 0đ (48h) cho người bị hại." },
+  { lv: "Cấp độ 3", sla: "Khẩn ≤ 2h (8h–22h)", cls: "b-warn", title: "Sự cố an ninh, tài sản, nghi lừa cọc hoặc nút “Tôi đã an toàn”", desc: "Đội trực phản hồi khẩn trong ≤ 2 giờ (ngoài giờ tự động tạm ẩn tài khoản bị báo cáo), khóa tài khoản vi phạm, liên hệ chủ trọ/ban quản lý và hỗ trợ trích xuất nhật ký." },
+];
+
+/* Lộ trình 3 năm & Kinh tế đơn vị (0 tên đối thủ) */
+const ROADMAP_3Y = [
+  { yr: "Năm 1 · Khóa mật độ cụm 3km", cls: "", title: "Cụm ĐH TP. Thủ Đức (>100.000 SV)", items: ["400–450 user mới/tháng · 1.260 gói Verified/năm", "Kích cung có giới hạn 100–150 phòng đầu cụm 3km (49k / 0đ đổi Live Room Tour)", "Hoàn thiện Quiz 2 tầng, Host 4 bước (biên gộp 80–83%), thí điểm đối tác Checklist"] },
+  { yr: "Năm 2 · Mở rộng B2B sạch", cls: "y2", title: "Bình Thạnh · Gò Vấp · Q.10 & Người đi làm trẻ", items: ["4.469 gói Verified/năm · Mở bán Gói Chủ trọ (199k) & Đối tác/MG (299k)", "Thu phí hiển thị Checklist Dọn Vào Phòng Mới (300k–500k/tháng, <3,5★ tự ẩn)", "Liên thông Điểm tín nhiệm ★ & tích hợp giữ cọc Escrow qua đối tác NHNN cấp phép"] },
+  { yr: "Năm 3 · Hệ sinh thái liên cụm", cls: "y3", title: "Phủ mạng lưới cụm 3km toàn TP.HCM", items: ["10.800 gói Verified/năm (~2,7% thị phần)", "Liên thông Điểm tín nhiệm ★ khi SV ra trường đi làm · Ra mắt App di động", "Mở rộng Affiliate đơn dọn nhà (5–10%) & đóng gói Playbook nhân bản tỉnh thành ĐH"] },
+];
+
+/* Đơn đăng ký gói mẫu (đồng bộ Tài khoản & Admin) */
+const SEED_ORDERS = [
+  { id: "ORD-2601", userId: "me", userName: "Minh Anh", role: "user", planId: "verified-sv", planName: "HOMIE Verified · Ưu đãi SV (.edu.vn)", amount: 99000, cycle: "30 ngày · 2 phiên Host", eduEmail: "22520123@gm.uit.edu.vn", status: "active", at: Date.now() - 86400 * 1000 * 3 },
+  { id: "ORD-2602", userId: "l1", userName: "Chú Hùng (Chủ trọ)", role: "host", planId: "chutro-q", planName: "Chủ trọ Chính chủ Xác thực (Theo quý)", amount: 549000, cycle: "3 tháng · Tối đa 5 tin", eduEmail: "", status: "active", at: Date.now() - 86400 * 1000 * 7 },
 ];

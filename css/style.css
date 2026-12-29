@@ -1723,3 +1723,158 @@ body.is-home-top .topbar.over-hero .btn-primary:hover { background: var(--blue-5
   .ed-blog-mini { grid-template-columns: minmax(0, 1fr); }
   .hd-stats { gap: 12px; flex-wrap: wrap; }
 }
+
+
+/* =========================================================
+   PHASE 5: STOREFRONT GÓI DỊCH VỤ PHÂN VAI TRÒ + QUIZ TẦNG 2
+   ========================================================= */
+.store-head {
+  background: linear-gradient(135deg, #06213a 0%, #0d4b82 100%);
+  color: #fff; border-radius: 26px; padding: 28px 30px; margin-bottom: 22px;
+  display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+  box-shadow: var(--shadow-lg);
+}
+.store-head h1, .store-head h2 { color: #fff; margin: 0 0 6px; }
+.store-head p { color: rgba(218, 236, 255, .86); margin: 0; }
+
+/* Thanh chuyển nhanh vai trò Demo xem gói tương ứng */
+.role-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 11px 16px;
+  margin-bottom: 20px; box-shadow: var(--shadow-sm);
+}
+.role-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.role-pill {
+  border: 1.5px solid var(--line); background: var(--blue-50); color: var(--ink-2);
+  border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .78rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.role-pill:hover { border-color: var(--blue-400); color: var(--blue-700); }
+.role-pill.on { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+
+/* Hộp xác thực email sinh viên .edu.vn (giảm 150k → 99k) */
+.edu-box {
+  background: linear-gradient(135deg, #eef7ff 0%, #fff9e6 100%);
+  border: 1.5px solid #93c5fd; border-radius: 20px; padding: 18px 20px; margin-bottom: 20px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.edu-box.ok { background: linear-gradient(135deg, #e7faf1 0%, #f0f9ff 100%); border-color: #34d399; }
+.edu-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; max-width: 520px; }
+.edu-form .input { flex: 1; min-width: 210px; background: #fff; }
+.price-strike { text-decoration: line-through; color: var(--ink-3); font-size: .95rem; font-weight: 600; margin-right: 6px; }
+.price-sv { color: var(--green-600); font-family: var(--font-display); font-size: 2rem; font-weight: 900; }
+
+/* Thẻ gói bán dịch vụ */
+.plan-card {
+  position: relative; display: flex; flex-direction: column; padding: 24px;
+  border-radius: 22px; background: #fff; border: 1.5px solid var(--line); box-shadow: var(--shadow-sm);
+}
+.plan-card.hot {
+  border-color: var(--blue-500);
+  box-shadow: 0 22px 48px -20px rgba(15, 139, 234, .34);
+  background: linear-gradient(180deg, #ffffff 0%, #f4faff 100%);
+}
+.plan-card .plan-badge {
+  position: absolute; top: -12px; right: 18px;
+  background: var(--yellow-500); color: var(--navy-950); font-size: .71rem; font-weight: 800;
+  padding: 4px 12px; border-radius: 99px; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .25);
+}
+.plan-price { font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--navy-950); line-height: 1.1; margin: 8px 0 4px; }
+.plan-price small { font-family: inherit; font-size: .82rem; font-weight: 600; color: var(--ink-3); }
+.plan-meta { background: var(--blue-50); border-radius: 12px; padding: 10px 12px; font-size: .78rem; color: var(--ink-2); margin: 10px 0 14px; }
+
+/* Toggle chu kỳ Tháng / Quý cho B2B */
+.cycle-switch {
+  display: inline-flex; background: var(--blue-50); border: 1px solid var(--line);
+  border-radius: 99px; padding: 3px; gap: 4px;
+}
+.cycle-switch button {
+  border: 0; background: transparent; color: var(--ink-2); padding: 6px 14px; border-radius: 99px;
+  font: inherit; font-size: .79rem; font-weight: 700; cursor: pointer;
+}
+.cycle-switch button.on { background: var(--navy-900); color: #fff; }
+
+/* Add-ons & Cam kết bảo vệ */
+.addon-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 18px;
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+}
+.addon-card .ap { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; color: var(--blue-700); }
+.guarantee-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; gap: 12px; align-items: flex-start; }
+.guarantee-card .gi { width: 40px; height: 40px; border-radius: 12px; background: var(--blue-50); display: grid; place-items: center; font-size: 1.25rem; flex: none; }
+
+/* Active subscription status box */
+.sub-active-card {
+  background: linear-gradient(135deg, #e7faf1 0%, #eef7ff 100%);
+  border: 1.5px solid #34d399; border-radius: 20px; padding: 18px 22px; margin-bottom: 20px;
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+
+/* ---------- Quiz 2 Tầng (Tầng 1 nhanh + Tầng 2 tình huống 8 câu) ---------- */
+.quiz-tier-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+.qt-card {
+  border-radius: 22px; padding: 24px; background: #fff; border: 1.5px solid var(--line);
+  display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-sm);
+}
+.qt-card.t2 { border-color: var(--purple-600); background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%); }
+.sjt-scenario {
+  background: linear-gradient(135deg, #f0f7ff 0%, #f5f3ff 100%);
+  border: 1px solid #c7d2fe; border-radius: 16px; padding: 16px 18px; margin: 12px 0 16px;
+  font-size: .95rem; font-weight: 600; color: var(--navy-950); line-height: 1.55;
+}
+.sjt-opt {
+  width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff;
+  cursor: pointer; font: inherit; color: var(--ink); margin-bottom: 9px;
+  transition: border-color .15s, background .15s, transform .12s;
+}
+.sjt-opt:hover { border-color: var(--blue-400); background: var(--blue-50); }
+.sjt-opt.on { border-color: var(--purple-600); background: #f5f3ff; box-shadow: 0 8px 20px -12px rgba(124, 58, 237, .45); }
+.sjt-code {
+  width: 28px; height: 28px; border-radius: 9px; flex: none;
+  background: var(--blue-100); color: var(--blue-700); font-family: var(--font-display);
+  font-weight: 800; font-size: .82rem; display: grid; place-items: center;
+}
+.sjt-opt.on .sjt-code { background: var(--purple-600); color: #fff; }
+.sjt-deal-box {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 11px 14px; border-radius: 13px; background: #fff7ed; border: 1px solid #fed7aa; margin-top: 8px;
+}
+
+/* Bảng đối chiếu điểm lệch Quiz Tầng 2 (Profile & Host 3 bên) */
+.sjt-row {
+  display: grid; grid-template-columns: 1.1fr 1fr 1fr auto; gap: 10px; align-items: center;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: .8rem;
+}
+.sjt-row.warn { border-color: #fde68a; background: #fffbeb; }
+.sjt-row.clash { border-color: #fecaca; background: #fef2f2; }
+.sjt-pill { font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.sjt-pill.match { background: var(--green-100); color: var(--green-600); }
+.sjt-pill.warn { background: var(--yellow-100); color: #b45309; }
+.sjt-pill.clash { background: var(--red-100); color: var(--red-600); }
+
+/* Kịch bản Host 4 bước (20–25p) */
+.host-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.hs-card { background: var(--blue-50); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.hs-card b { display: block; font-size: .86rem; color: var(--navy-950); margin: 4px 0; }
+
+/* Checklist Dọn Vào Phòng Mới (ngay sau khi ký Thỏa thuận) */
+.movein-box {
+  background: linear-gradient(135deg, #06213a 0%, #0e4170 100%); color: #fff;
+  border-radius: 22px; padding: 24px; margin-top: 22px; box-shadow: var(--shadow-lg);
+}
+.movein-card {
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 16px; padding: 14px; color: #fff; display: flex; flex-direction: column; gap: 6px;
+}
+
+/* Bản tóm tắt xác minh gửi phụ huynh */
+.parent-cert {
+  border: 2px solid var(--blue-500); border-radius: 20px; padding: 22px;
+  background: linear-gradient(180deg, #f4faff 0%, #ffffff 100%);
+}
+
+@media (max-width: 980px) {
+  .quiz-tier-grid, .host-steps { grid-template-columns: 1fr; }
+  .sjt-row { grid-template-columns: 1fr; }
+}

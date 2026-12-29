@@ -69,27 +69,29 @@ function openAuthModal(defaultTab = "login", hint = "") {
         </form>
         <div style="margin:16px 0 8px;text-align:center" class="xs muted"><b>⚡ Hoặc chọn nhanh tài khoản Demo theo vai trò:</b></div>
         <div class="role-pick-grid">
-          <button type="button" class="rp-btn" data-qlogin="0"><span class="ri">👤</span><div><b>Minh Anh · Thành viên</b><small>Tìm phòng, ở ghép · user@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-qlogin="1"><span class="ri">🏠</span><div><b>Chú Hùng · Chủ trọ</b><small>Đăng tin chính chủ · chutro@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-qlogin="2"><span class="ri">💼</span><div><b>Anh Tuấn · Môi giới</b><small>Tin ký gửi xác thực · moigioi@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-qlogin="3" style="border-color:#fecdd3;background:#fff1f2"><span class="ri">⚙️</span><div><b>Quản trị viên (Admin)</b><small>Duyệt QC3 · admin@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-qlogin="0"><span class="ri">👤</span><div><b>Minh Anh · Thành viên / SV</b><small>Ở ghép & gói SV 99k · user@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-qlogin="1"><span class="ri">🏠</span><div><b>Chú Hùng · Chủ trọ</b><small>Chính chủ 199k/th · chutro@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-qlogin="2"><span class="ri">💼</span><div><b>Anh Tuấn · Môi giới / QL</b><small>Đối tác 299k/th · moigioi@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-qlogin="3"><span class="ri">🚚</span><div><b>Chuyển Trọ 247 · Đối tác</b><small>Checklist dọn phòng · doitac@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-qlogin="4" style="border-color:#fecdd3;background:#fff1f2;grid-column:1/-1"><span class="ri">⚙️</span><div><b>Quản trị viên (Admin)</b><small>Duyệt QC3, Ký gửi & Đơn gói · admin@homie.vn</small></div></button>
         </div>
-        <p class="xs muted center" style="margin:10px 0 0">Mật khẩu mẫu: <code>123456</code> (User/Chủ trọ/Môi giới) · <code>admin123</code> (Admin)</p>
+        <p class="xs muted center" style="margin:10px 0 0">Mật khẩu mẫu: <code>123456</code> (SV / Chủ trọ / Môi giới / Đối tác) · <code>admin123</code> (Admin)</p>
       ` : `
         <form id="regForm">
           <div class="field"><label>Bạn đăng ký với vai trò nào? *</label>
             <select class="input" id="rgRole">
-              <option value="user|nguoi-thue">👤 Người tìm phòng / Tìm bạn ở ghép</option>
-              <option value="host|chu-tro">🏠 Chủ trọ / Chủ nhà chính chủ (đăng tin cho thuê)</option>
-              <option value="host|quan-ly">🏢 Quản lý tòa nhà / CHDV (đăng tin cho thuê)</option>
-              <option value="host|moi-gioi">💼 Môi giới ký gửi (xác thực danh tính & công khai phí)</option>
+              <option value="user|nguoi-thue">👤 Người tìm phòng / Sinh viên ở ghép</option>
+              <option value="host|chu-tro">🏠 Chủ trọ / Chủ nhà chính chủ (gói 199k/tháng)</option>
+              <option value="host|quan-ly">🏢 Quản lý tòa nhà / CHDV (gói 299k/tháng)</option>
+              <option value="host|moi-gioi">💼 Môi giới xác thực (gói 299k/tháng, 0đ phí xem)</option>
+              <option value="partner|doi-tac">🚚 Đối tác Dịch vụ Dọn nhà (Checklist Dọn Vào)</option>
             </select>
           </div>
           <div class="form-grid">
             <div class="field"><label>Họ & tên hiển thị *</label><input class="input" id="rgName" placeholder="VD: Hoàng Nam" required></div>
             <div class="field"><label>Số điện thoại *</label><input class="input" id="rgPhone" placeholder="09xx xxx xxx" required></div>
           </div>
-          <div class="field"><label>Email *</label><input class="input" id="rgEmail" type="email" placeholder="ban@email.com" required></div>
+          <div class="field"><label>Email * <span class="xs" style="color:var(--green-600)">(Dùng email trường <b>.edu.vn</b> để giảm gói Verified còn 99k!)</span></label><input class="input" id="rgEmail" type="email" placeholder="VD: 22520123@gm.uit.edu.vn" required></div>
           <div class="field"><label>Mật khẩu *</label><input class="input" id="rgPass" type="password" minlength="4" placeholder="Tối thiểu 4 ký tự" required></div>
           <button class="btn btn-primary btn-block" type="submit">Tạo tài khoản ngay</button>
         </form>
@@ -109,17 +111,21 @@ function openAuthModal(defaultTab = "login", hint = "") {
     if (rf) rf.onsubmit = e => {
       e.preventDefault();
       const [accountRole, posterType] = $("#rgRole").value.split("|");
+      const em = $("#rgEmail").value.trim().toLowerCase();
+      const eduOk = isValidEduEmail(em);
       const acc = {
         ...DEMO_ME, id: "u" + Date.now().toString().slice(-5),
         accountRole, posterType,
         name: $("#rgName").value.trim(), phone: $("#rgPhone").value.trim(),
-        email: $("#rgEmail").value.trim().toLowerCase(), pass: $("#rgPass").value,
-        job: accountRole === "host" ? POSTER_TYPES[posterType].label : "ĐH CNTT (UIT)",
+        email: em, pass: $("#rgPass").value,
+        eduEmail: eduOk ? em : "", eduVerified: eduOk,
+        job: accountRole === "host" || accountRole === "partner" ? POSTER_TYPES[posterType].label : (eduOk ? "Sinh viên (.edu.vn)" : "ĐH CNTT (UIT)"),
         tier: "basic", roomVerified: false,
       };
       const reg = getRegisteredUsers();
       reg.push(acc);
       store.set("regUsers", reg);
+      if (eduOk) toast("🎓 Đã phát hiện email .edu.vn — mở khóa ưu đãi gói Verified 99.000đ!");
       loginAs(acc);
     };
   };
@@ -213,6 +219,32 @@ function getFeedbacks() { return store.get("feedbacks", SEED_FEEDBACKS); }
 function saveFeedbacks(v) { store.set("feedbacks", v); }
 function getConsignments() { return store.get("consignments", SEED_CONSIGNMENTS); }
 function saveConsignments(v) { store.set("consignments", v); }
+function getOrders() { return store.get("orders", SEED_ORDERS); }
+function saveOrders(v) { store.set("orders", v); }
+
+const isValidEduEmail = em => /^[^\s@]+@[^\s@]+\.edu\.vn$/i.test(String(em || "").trim());
+function getEduEmail() {
+  if (ME?.eduEmail) return ME.eduEmail;
+  if (ME?.email && isValidEduEmail(ME.email)) return ME.email;
+  try { return sessionStorage.getItem("homie.eduEmail") || ""; } catch { return ""; }
+}
+function isEduVerified() {
+  if (ME?.eduVerified) return true;
+  const em = getEduEmail();
+  return isValidEduEmail(em);
+}
+function setEduEmailVerified(em) {
+  const clean = String(em || "").trim().toLowerCase();
+  try { sessionStorage.setItem("homie.eduEmail", clean); } catch {}
+  if (ME) { ME.eduEmail = clean; ME.eduVerified = isValidEduEmail(clean); saveMe(); }
+}
+function getPricingSegment() {
+  if (!ME || getRole() === "user") return "user";
+  if (getRole() === "admin") return "admin";
+  if (getRole() === "partner") return "partner";
+  if (ME.posterType === "chu-tro") return "chutro";
+  return "moigioi"; // quan-ly hoặc moi-gioi
+}
 
 let useMergedAddr = !!store.get("mergedAddr", false);
 function setMergedAddr(v) { useMergedAddr = !!v; store.set("mergedAddr", useMergedAddr); }
@@ -406,7 +438,7 @@ function router() {
   stopHeroSlides();
   const [, name = "", param] = location.hash.replace(/^#/, "").split("/");
   (routes[name] || pageHome)(param);
-  const moreRoutes = ["dich-vu", "feedback", "cam-nang", "ho-tro", "an-toan"];
+  const moreRoutes = ["xac-thuc", "bang-gia", "dich-vu", "feedback", "cam-nang", "ho-tro", "an-toan"];
   const navKey = moreRoutes.includes(name) ? "more"
     : (name === "kham-pha" || name === "phong-da-xem") ? "cho-thue"
     : name === "hop-nha" ? "o-ghep" : name;
@@ -1742,8 +1774,15 @@ function drawRentals() {
       && (!RF.videoOnly || r.video)
       && (!RF.favOnly || isSaved(r.id));
   });
-  list.sort((a, b) => RF.sort === "price" ? a.rent - b.rent : RF.sort === "size" ? b.size - a.size : (a.postedHours || 99) - (b.postedHours || 99));
-  $("#rfCount").innerHTML = `<b>${list.length}</b> tin cho thuê`;
+  const posterRank = { "chu-tro": 0, "quan-ly": 1, "moi-gioi": 2 };
+  list.sort((a, b) => {
+    if (RF.sort === "price") return a.rent - b.rent;
+    if (RF.sort === "size") return b.size - a.size;
+    const prDiff = (posterRank[a.posterType] ?? 3) - (posterRank[b.posterType] ?? 3);
+    if (prDiff !== 0) return prDiff;
+    return (a.postedHours || 99) - (b.postedHours || 99);
+  });
+  $("#rfCount").innerHTML = `<b>${list.length}</b> tin cho thuê · <span style="color:var(--green-600);font-weight:700">🏠 Chính chủ ưu tiên đầu</span>`;
   const wrap = $("#rfWrap");
   if (!list.length) { wrap.innerHTML = `<div class="card empty"><div style="font-size:2.2rem">🔎</div><h3>Không có tin cho thuê khớp bộ lọc</h3><p class="small">Thử nới rộng mức giá hoặc bấm “Đặt lại”.</p></div>`; return; }
   if (RF.view === "map") { renderMapBoard(wrap, list, RF, () => drawRentals()); return; }
@@ -1915,24 +1954,66 @@ function renderMapBoard(container, list, stateObj, redraw) {
 }
 
 /* =========================================================
-   3. TRẮC NGHIỆM HỢP NHÀ & THẺ LỐI SỐNG
+   3. QUIZ 2 TẦNG (TẦNG 1: THÓI QUEN CƠ BẢN · TẦNG 2: 8 TÌNH HUỐNG SỐNG)
    ========================================================= */
 let Q = null;
-function pageQuiz() {
+let Q2 = null;
+let quizTier = "t1"; // "t1" | "t2"
+
+function pageQuiz(sub) {
+  if (sub === "tang-2") quizTier = "t2";
+  else if (sub === "tang-1") quizTier = "t1";
   Q = Q || {
     step: 0,
     info: ME ? { name: ME.name, gender: ME.gender || "nu", age: ME.age || 20, job: ME.job || SCHOOLS[0], role: ME.role || "tim-phong", area: ME.area || AREAS[0], bmin: ME.budget?.[0] || 1.5, bmax: ME.budget?.[1] || 2.5, pref: ME.pref || "nu", bio: ME.bio || "" }
       : { name: "", gender: "nu", age: 20, job: SCHOOLS[0], role: "tim-phong", area: AREAS[0], bmin: 1.5, bmax: 2.5, pref: "nu", bio: "" },
     a: ME?.a ? { ...ME.a } : {}, imp: ME?.imp ? [...ME.imp] : [],
   };
+  Q2 = Q2 || {
+    step: 0,
+    sjt: ME?.sjt ? { ...ME.sjt } : {},
+    deals: ME?.sjtDeal ? [...ME.sjtDeal] : [],
+  };
   renderQuiz();
 }
+
+function renderQuizTierHeader() {
+  const t1Done = !!ME?.a;
+  const t2Done = !!(ME?.sjt && Object.keys(ME.sjt).length >= SJT_QUESTIONS.length);
+  return `
+    <div class="quiz-tier-grid">
+      <div class="qt-card ${quizTier === "t1" ? "hot" : ""}" style="${quizTier === "t1" ? "border-color:var(--blue-600);background:linear-gradient(180deg,#fff,#f2f8fe)" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span class="badge b-verified">Tầng 1 · Gói Khám phá (0đ)</span>
+          ${t1Done ? '<span class="badge b-room">✓ Đã xong</span>' : '<span class="xs muted">~1 phút</span>'}
+        </div>
+        <h3 style="margin:2px 0">✨ Thẻ lối sống cơ bản (${QUESTIONS.length} câu)</h3>
+        <p class="xs muted" style="margin:0">Đo Chỉ số Hợp Nhà 2 chiều trên 8 trục (giờ giấc, vệ sinh, tiếng ồn, hút thuốc, thú cưng…) & vẽ thẻ PNG.</p>
+        <button type="button" class="btn ${quizTier === "t1" ? "btn-primary" : "btn-ghost"} btn-xs" style="margin-top:auto;align-self:flex-start" data-qtier="t1">
+          ${quizTier === "t1" ? "● Đang mở Tầng 1" : "Chuyển sang Tầng 1"}
+        </button>
+      </div>
+      <div class="qt-card t2" style="${quizTier === "t2" ? "box-shadow:0 16px 36px -18px rgba(124,58,237,.45)" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span class="badge b-purple">Tầng 2 · HOMIE Verified (8 tình huống)</span>
+          ${t2Done ? '<span class="badge b-room">✓ Đã xong</span>' : '<span class="xs muted">~3 phút</span>'}
+        </div>
+        <h3 style="margin:2px 0">🧠 Quiz Tình huống Sống chuyên sâu</h3>
+        <p class="xs muted" style="margin:0">Đáp án trung tính A/B/C (không đúng/sai) + gắn cờ <b>Tiêu chí bắt buộc</b> → xuất Bảng điểm lệch cho Host 3 bên!</p>
+        <button type="button" class="btn ${quizTier === "t2" ? "btn-primary" : "btn-ghost"} btn-xs" style="margin-top:auto;align-self:flex-start;${quizTier === "t2" ? "background:var(--purple-600)" : ""}" data-qtier="t2">
+          ${quizTier === "t2" ? "● Đang mở Tầng 2" : "Làm Quiz Tầng 2 (8 câu) →"}
+        </button>
+      </div>
+    </div>`;
+}
+
 function renderQuiz() {
+  if (quizTier === "t2") { renderQuizTier2(); return; }
   const total = QUESTIONS.length + 1, pct = Math.round(Q.step / total * 100);
   let body;
   if (Q.step === 0) {
     const i = Q.info;
-    body = `<span class="eyebrow">Bước 1 · Thông tin cơ bản</span><h2>Chào bạn 👋 Tạo hồ sơ Hợp Nhà nhé!</h2>
+    body = `<span class="eyebrow">Tầng 1 · Bước 1 · Thông tin cơ bản</span><h2>Chào bạn 👋 Tạo hồ sơ Hợp Nhà nhé!</h2>
     <p class="muted small">Thông tin dùng để tính <b>Chỉ số Hợp Nhà 2 chiều</b>. HOMIE <b>không yêu cầu ảnh CCCD</b>.</p>
     <div class="form-grid">
       <div class="field"><label>Tên hiển thị</label><input class="input" id="iName" value="${esc(i.name)}" placeholder="VD: Minh Anh" maxlength="30"></div>
@@ -1944,17 +2025,18 @@ function renderQuiz() {
       <div class="field"><label>Ngân sách từ (triệu/người)</label><input class="input" id="iBmin" type="number" step="0.1" min="0.5" value="${i.bmin}"></div>
       <div class="field"><label>Đến (triệu/người)</label><input class="input" id="iBmax" type="number" step="0.1" min="0.5" value="${i.bmax}"></div>
     </div>
-    <div class="field"><label>Giới thiệu ngắn</label><input class="input" id="iBio" value="${esc(i.bio)}" placeholder="VD: Sinh viên năm 3, gọn gàng, không hút thuốc…"></div>`;
+    <div class="field"><label>Giới thiệu ngắn (chống né nền tảng: không chèn SĐT/link)</label><input class="input" id="iBio" value="${esc(i.bio)}" placeholder="VD: Sinh viên năm 3, gọn gàng, không hút thuốc…"></div>`;
   } else {
     const q = QUESTIONS[Q.step - 1], val = Q.a[q.key], imp = Q.imp.includes(q.key);
-    body = `<span class="eyebrow">Câu ${Q.step}/${QUESTIONS.length} · ${DIMS[q.dim].icon} ${DIMS[q.dim].label}</span><h2>${q.title}</h2>
+    body = `<span class="eyebrow">Tầng 1 · Câu ${Q.step}/${QUESTIONS.length} · ${DIMS[q.dim].icon} ${DIMS[q.dim].label}</span><h2>${q.title}</h2>
       <div class="options">${q.options.map(([ic, l], k) => `<button type="button" class="opt ${val === k + 1 ? "on" : ""}" data-v="${k + 1}"><span class="oi">${ic}</span>${l}</button>`).join("")}</div>
       <div class="importance">⭐ Mức độ quan trọng:
         <button type="button" class="chip ${!imp ? "on" : ""}" data-imp="0">Bình thường</button>
         <button type="button" class="chip ${imp ? "on" : ""}" data-imp="1">Rất quan trọng (x3)</button></div>`;
   }
-  app.innerHTML = `<div class="container quiz-wrap">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b>✨ Trắc nghiệm Hợp Nhà (Matching)</b><span class="small muted">${pct}%</span></div>
+  app.innerHTML = `<div class="container quiz-wrap" style="max-width:820px">
+    ${renderQuizTierHeader()}
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>✨ Quiz Tầng 1 · Thói quen cơ bản</b><span class="small muted">${pct}%</span></div>
     <div class="progress"><i style="width:${pct}%"></i></div>
     <div class="card q-card">${body}
       <div class="quiz-nav">
@@ -1962,9 +2044,10 @@ function renderQuiz() {
         <button type="button" class="btn btn-primary" id="qNext">${Q.step === QUESTIONS.length ? "Xem kết quả 🎉" : "Tiếp tục →"}</button>
       </div>
     </div>
-    <p class="center xs muted" style="margin-top:14px">Muốn thử nhanh? <a href="#" id="qDemo">Dùng hồ sơ mẫu Minh Anh</a></p>
+    <p class="center xs muted" style="margin-top:14px">Muốn thử nhanh? <a href="#" id="qDemo">Dùng hồ sơ mẫu Minh Anh</a> · Hoặc chuyển thẳng sang <a href="#/hop-nha/tang-2">Quiz Tầng 2 (8 tình huống)</a></p>
   </div>`;
 
+  $$("[data-qtier]").forEach(b => b.onclick = () => { quizTier = b.dataset.qtier; renderQuiz(); });
   if (Q.step === 0) { const i = Q.info; $("#iGender").value = i.gender; $("#iPref").value = i.pref; $("#iJob").value = i.job; $("#iArea").value = i.area; }
   else {
     const q = QUESTIONS[Q.step - 1];
@@ -1975,6 +2058,103 @@ function renderQuiz() {
   $("#qNext").onclick = nextQuizStep;
   $("#qDemo").onclick = e => { e.preventDefault(); ME = JSON.parse(JSON.stringify(DEMO_ME)); saveMe(); Q = null; location.hash = "#/ket-qua"; };
 }
+
+function renderQuizTier2() {
+  const idx = Math.max(0, Math.min(SJT_QUESTIONS.length - 1, Q2.step));
+  Q2.step = idx;
+  const q = SJT_QUESTIONS[idx];
+  const picked = Q2.sjt[q.key] || "";
+  const isDeal = Q2.deals.includes(q.key);
+  const doneCnt = SJT_QUESTIONS.filter(x => !!Q2.sjt[x.key]).length;
+  const pct = Math.round((idx + (picked ? 1 : 0)) / SJT_QUESTIONS.length * 100);
+  const isVer = isVerified(ME);
+
+  app.innerHTML = `<div class="container quiz-wrap" style="max-width:820px">
+    ${renderQuizTierHeader()}
+    ${!isVer ? `<div class="insight warn" style="margin-bottom:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;align-items:center"><span class="ii">🎓</span>
+        <div class="xs"><b>Quiz Tầng 2 thuộc gói HOMIE Verified</b> (99k SV .edu.vn / 150k) — đang mở <b>trải nghiệm thử</b> để bạn làm trọn 8 tình huống & xem trước Bảng điểm lệch Host 3 bên!</div>
+      </div>
+      <a class="btn btn-yellow btn-xs" href="#/xac-thuc">Mở gói SV 99k →</a>
+    </div>` : ""}
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <b>🧠 Quiz Tầng 2 · Tình huống ${idx + 1}/${SJT_QUESTIONS.length} (${doneCnt}/${SJT_QUESTIONS.length} đã trả lời)</b>
+      <span class="small muted">${pct}%</span>
+    </div>
+    <div class="progress"><i style="width:${pct}%;background:linear-gradient(90deg,#7c3aed,#0f8bea)"></i></div>
+
+    <div class="card q-card" style="border-color:#d8b4fe">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span class="badge b-purple">${q.icon} Trục ${idx + 1}: ${esc(q.axis)}</span>
+        <span class="xs muted">Đáp án trung tính · Không có đúng/sai</span>
+      </div>
+      <h2 style="font-size:1.3rem;margin:8px 0 4px">${esc(q.title)}</h2>
+      <div class="sjt-scenario">“${esc(q.scenario)}”</div>
+
+      <div>
+        ${q.options.map(opt => `
+          <button type="button" class="sjt-opt ${picked === opt.code ? "on" : ""}" data-sjt="${opt.code}">
+            <span class="sjt-code">${opt.code}</span>
+            <div>
+              <b class="small" style="display:block;margin-bottom:2px">${esc(opt.short)}</b>
+              <span class="xs muted">${esc(opt.label)}</span>
+            </div>
+          </button>`).join("")}
+      </div>
+
+      <div class="sjt-deal-box">
+        <label class="switch-row" style="font-size:.82rem">
+          <input type="checkbox" id="sjtDealChk" ${isDeal ? "checked" : ""}>
+          <span>🚩 Đánh dấu tình huống này là <b>Tiêu chí bắt buộc (Deal-breaker)</b></span>
+        </label>
+        <span class="xs muted">Đầu ra: ${esc(q.outputHint)}</span>
+      </div>
+
+      <div class="quiz-nav">
+        <button type="button" class="btn btn-ghost" id="q2Back" ${idx === 0 ? "disabled" : ""}>← Tình huống trước</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-ghost btn-sm" id="q2Demo">⚡ Điền mẫu nhanh</button>
+          <button type="button" class="btn btn-primary" style="background:var(--purple-600)" id="q2Next">${idx === SJT_QUESTIONS.length - 1 ? "Hoàn tất Tầng 2 🎉" : "Tình huống tiếp →"}</button>
+        </div>
+      </div>
+    </div>
+    <p class="center xs muted" style="margin-top:12px">Lưu ý: Quiz Tầng 2 dự báo sớm điểm xung đột trước khi họp Host 3 bên; khâu kiểm chứng lối sống thực tế do <b>Đánh giá chéo 2 chiều D+7 & D+30</b> đảm nhiệm.</p>
+  </div>`;
+
+  $$("[data-qtier]").forEach(b => b.onclick = () => { quizTier = b.dataset.qtier; renderQuiz(); });
+  $$("[data-sjt]").forEach(b => b.onclick = () => {
+    Q2.sjt[q.key] = b.dataset.sjt;
+    $$("[data-sjt]").forEach(x => x.classList.toggle("on", x === b));
+  });
+  $("#sjtDealChk").onchange = e => {
+    Q2.deals = Q2.deals.filter(k => k !== q.key);
+    if (e.target.checked) Q2.deals.push(q.key);
+  };
+  $("#q2Back").onclick = () => { Q2.step--; renderQuizTier2(); };
+  $("#q2Next").onclick = () => {
+    if (!Q2.sjt[q.key]) return toast("Hãy chọn 1 phương án ứng xử A, B hoặc C nhé 🙂");
+    if (idx === SJT_QUESTIONS.length - 1) { finishQuizTier2(); return; }
+    Q2.step++; renderQuizTier2();
+  };
+  $("#q2Demo").onclick = () => {
+    Q2.sjt = { light: "A", guest: "B", dish: "C", elec: "B", ac: "A", call: "B", key: "B", late: "B" };
+    Q2.deals = ["guest", "key"];
+    finishQuizTier2();
+  };
+}
+
+function finishQuizTier2() {
+  if (!ME) ME = JSON.parse(JSON.stringify(DEMO_ME));
+  if (!ME.a) ME.a = { ...DEMO_ME.a };
+  ME.sjt = { ...Q2.sjt };
+  ME.sjtDeal = [...Q2.deals];
+  saveMe();
+  Q2 = null;
+  toast("🎉 Đã hoàn tất Quiz Tầng 2 (8 tình huống)! Mở Bảng đối chiếu điểm lệch trên hồ sơ ứng viên.");
+  location.hash = "#/ket-qua";
+}
+
 function nextQuizStep() {
   if (Q.step === 0) {
     const i = Q.info;
@@ -1999,20 +2179,39 @@ function persona(p) {
 function pageResult() {
   if (!ME?.a) { location.hash = "#/hop-nha"; return; }
   const ps = persona(ME);
-  const top = getProfiles().filter(x => x.status !== "locked" && (!ME.pref || ME.pref === "all" || x.gender === ME.pref)).map(x => ({ p: x, r: Match.compute(ME, x) })).sort((a, b) => b.r.overall - a.r.overall).slice(0, 3);
+  const st2 = Match.sjtStyle(ME.sjt, ME.sjtDeal);
+  const top = getProfiles().filter(x => x.status !== "locked" && (!ME.pref || ME.pref === "all" || x.gender === ME.pref)).map(x => ({ p: x, r: Match.compute(ME, x), t2: Match.computeTier2(ME, x) })).sort((a, b) => b.r.overall - a.r.overall).slice(0, 3);
   app.innerHTML = `<div class="container" style="padding:36px 0 70px"><div class="result-grid">
     <div>
       <span class="eyebrow">🎉 Hồ sơ lối sống đã sẵn sàng</span>
       <h1 style="font-size:2rem">Bạn là <span class="hl">${ps.icon} ${ps.name}</span></h1>
       <p class="muted">Kiểu người ${ps.vibe}, ngân sách ${Match.fmtBudget(ME.budget)}/tháng, ưu tiên khu ${esc(ME.area)}.</p>
+
+      ${st2 ? `
+      <div class="card card-pad" style="margin:14px 0;border-color:#d8b4fe;background:#faf5ff">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+          <span class="badge b-purple">✓ Đã hoàn tất Quiz Tầng 2 (${st2.answered}/${st2.total} tình huống)</span>
+          <span class="xs muted">🚩 ${st2.deals} Tiêu chí bắt buộc</span>
+        </div>
+        <h3 style="margin:2px 0">${st2.icon} Phong cách ứng xử: ${esc(st2.label)}</h3>
+        <p class="xs muted" style="margin:0 0 10px">${esc(st2.desc)}</p>
+        <a class="btn btn-ghost btn-xs" href="#/hop-nha/tang-2">↺ Cập nhật Quiz Tầng 2</a>
+      </div>` : `
+      <div class="card card-pad" style="margin:14px 0;border-color:#d8b4fe;background:#faf5ff">
+        <span class="badge b-purple" style="margin-bottom:6px">🧠 Bước nâng sâu · Quiz Tầng 2 (8 tình huống)</span>
+        <h3 style="margin:2px 0">Dự báo xung đột sâu hơn trước khi họp Host 3 bên</h3>
+        <p class="xs muted" style="margin:0 0 10px">Làm thêm 8 tình huống thực tế (đèn bàn 23h30, dẫn bạn về phòng, chén bát 2 ngày, tiền điện máy lạnh…) để mở <b>Bảng đối chiếu điểm lệch</b>!</p>
+        <a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/hop-nha/tang-2">Làm Quiz Tầng 2 ngay →</a>
+      </div>`}
+
       <div class="card card-pad" style="margin:18px 0"><h3>Top 3 bạn ở ghép hợp nhất</h3>
-        ${top.map(({ p, r }) => `<a href="#/ho-so/${p.id}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none">${avatar(p, "sm")}<div style="flex:1"><b>${esc(p.name)}</b><div class="xs muted">${esc(p.job)} · ${esc(p.area)}</div></div><div class="match-pill ${level(r.overall)}" style="width:50px;height:50px">${r.overall}%</div></a>`).join("")}
+        ${top.map(({ p, r, t2 }) => `<a href="#/ho-so/${p.id}" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none">${avatar(p, "sm")}<div style="flex:1"><b>${esc(p.name)}</b><div class="xs muted">${esc(p.job)} · ${esc(p.area)}${t2 ? ` · <b style="color:var(--purple-600)">Tầng 2: ${t2.score}%</b>` : ""}</div></div><div class="match-pill ${level(r.overall)}" style="width:50px;height:50px">${r.overall}%</div></a>`).join("")}
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/o-ghep">Xem phòng & bạn ở ghép →</a><a class="btn btn-ghost" href="#/tai-khoan">👤 Tài khoản</a><a class="btn btn-ghost" href="#/hop-nha" id="redo">Làm lại</a></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/o-ghep">Xem phòng & bạn ở ghép →</a><a class="btn btn-ghost" href="#/xac-thuc">🛡️ Đăng ký gói Verified (SV 99k)</a><a class="btn btn-ghost" href="#/hop-nha/tang-1" id="redo">Làm lại Tầng 1</a></div>
     </div>
     <div class="card card-pad center"><h3>Thẻ hồ sơ lối sống</h3><p class="small muted">Tải PNG chia sẻ tìm bạn ở ghép – không lộ SĐT.</p><canvas id="lifeCard" width="840" height="1100"></canvas><button class="btn btn-primary" id="dl" style="margin-top:14px">⬇️ Tải thẻ (PNG)</button></div>
   </div></div>`;
-  $("#redo").onclick = () => { Q = null; };
+  $("#redo").onclick = () => { Q = null; quizTier = "t1"; };
   drawCard(ME, ps);
   $("#dl").onclick = () => { try { const a = document.createElement("a"); a.download = "homie-the-loi-song.png"; a.href = $("#lifeCard").toDataURL("image/png"); a.click(); } catch { toast("Hãy chụp màn hình thẻ nhé."); } };
 }
@@ -2101,6 +2300,7 @@ function pageProfile(id) {
   if (!p) { location.hash = "#/o-ghep"; return; }
   const room = roomOf(p.id);
   const r = ME?.a ? Match.compute(ME, p) : null;
+  const t2 = (ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
   const ins = r ? Match.insights(r, ME, p) : [];
   const ans = q => QUESTIONS.find(x => x.key === q).options[p.a[q] - 1];
 
@@ -2122,6 +2322,35 @@ function pageProfile(id) {
           : `<div class="empty"><div style="font-size:2.2rem">🔒</div><h3>Xem bạn hợp với ${esc(p.name)} bao nhiêu %</h3><p class="small">Làm trắc nghiệm lối sống 2 phút hoặc đăng nhập tài khoản mẫu.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary" href="#/hop-nha">Làm trắc nghiệm</a><button class="btn btn-ghost" id="pfDemo">🔐 Đăng nhập mẫu</button></div></div>`}
       </div>
       ${r ? `<div class="card card-pad"><h3>🔍 Phân tích & gợi ý thỏa thuận</h3>${ins.map(i => `<div class="insight ${i.type}"><span class="ii">${i.icon}</span><div><b>${i.title}</b>${i.text}</div></div>`).join("") || '<p class="muted">Không có xung đột đáng kể.</p>'}<a class="btn btn-ghost btn-sm" href="#/thoa-thuan/${p.id}">📝 Tạo Thỏa thuận sống chung →</a></div>
+      <div class="card card-pad" style="border-color:#d8b4fe">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <span class="badge b-purple" style="margin-bottom:4px">🧠 Quiz Tầng 2 · Đầu vào cho Host 3 bên</span>
+            <h3 style="margin:0">⚖️ Bảng đối chiếu điểm lệch 8 tình huống sống</h3>
+          </div>
+          ${t2 ? `<span class="badge ${t2.score >= 75 ? "b-room" : t2.score >= 55 ? "b-field" : "b-warn"}" style="font-size:.82rem;padding:6px 12px">Tương thích Tầng 2: ${t2.score}%</span>` : ""}
+        </div>
+        ${t2 ? `
+          <div class="tags" style="margin-bottom:12px">
+            <span class="sjt-pill match">✓ ${t2.matchCount} đồng điệu</span>
+            <span class="sjt-pill warn">⚡ ${t2.warnCount} cần Host chốt bù trừ</span>
+            <span class="sjt-pill clash">🚩 ${t2.clashCount} xung đột / Deal-breaker</span>
+          </div>
+          <div style="display:grid;gap:8px;margin-bottom:14px">
+            ${t2.rows.map(row => `
+              <div class="sjt-row ${row.status}">
+                <div><b>${row.q.icon} ${esc(row.q.axis)}</b>${row.dealFlag ? ' <span class="badge b-warn" style="font-size:.64rem">🚩 Bắt buộc</span>' : ""}<div class="xs muted">${esc(row.note)}</div></div>
+                <div><div class="xs muted">Bạn (${row.aCode})</div><b>${esc(row.aText)}</b></div>
+                <div><div class="xs muted">${esc(p.name.split(" ").slice(-1)[0])} (${row.bCode})</div><b>${esc(row.bText)}</b></div>
+                <span class="sjt-pill ${row.status}">${row.status === "match" ? "✓ Đồng điệu" : row.status === "warn" ? "⚡ Chốt bù trừ" : "🚩 Lệch cao"}</span>
+              </div>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/thoa-thuan/${p.id}">📝 Nạp ${t2.autoClauses.length} quy tắc bù trừ vào Thỏa thuận →</a>
+            <a class="btn btn-ghost btn-sm" href="#/chat/${p.id}">🎥 Đặt lịch Host 3 bên (4 bước · 20–25p)</a>
+          </div>`
+          : `<div class="empty" style="padding:20px"><div style="font-size:2rem">🧠</div><h3 style="margin:4px 0">Mở khóa Bảng đối chiếu điểm lệch 8 tình huống</h3><p class="xs muted" style="max-width:480px;margin:0 auto 12px">Hoàn tất Quiz Tầng 2 (~3 phút) để đối chiếu trực tiếp cách bạn và ${esc(p.name)} xử lý 23h30 bật đèn, dẫn bạn qua đêm, chén bát 2 ngày, chia tiền điện máy lạnh…</p><a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/hop-nha/tang-2">Làm Quiz Tầng 2 ngay →</a></div>`}
+      </div>
       <div class="card card-pad"><h3>🕒 Mô phỏng 24h sống chung</h3>${daySimHtml(ME, p)}</div>` : ""}
       <div class="card card-pad"><h3>🧾 Hồ sơ lối sống</h3><p class="muted">${esc(p.bio)}</p>
         <div class="grid g2" style="gap:9px">${QUESTIONS.map(q => `<div class="small" style="display:flex;gap:10px;align-items:center;padding:10px;border-radius:11px;background:var(--blue-50)"><span style="font-size:1.25rem">${ans(q.key)[0]}</span><div><div class="xs muted">${DIMS[q.dim].label}${p.imp.includes(q.key) ? " · ⭐ x3" : ""}</div><b>${ans(q.key)[1]}</b></div></div>`).join("")}</div>
@@ -2353,63 +2582,670 @@ function pageRoom(id) {
   };
   $("#playVid").onclick = () => modal(`<h3>🎥 Video xác minh chỗ ở</h3><div style="position:relative;border-radius:14px;overflow:hidden;height:240px"><img src="${esc(r.img)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.65)"><div style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center"><div><div style="font-size:3rem">▶</div><div class="small"><b>Video do Chuyên viên HOMIE ghi trực tiếp</b><br>(Bản demo minh họa)</div></div></div></div><button class="btn btn-primary btn-block" style="margin-top:12px" data-close>Đóng</button>`);
   $("#bookField").onclick = () => {
-    if (!ME || !isVerified(ME)) {
-      modal(`<h3>📍 Kiểm tra phòng ưu tiên (≤24h)</h3><p class="muted small">Dành cho tài khoản HOMIE Verified.</p><div style="display:grid;gap:8px"><a class="btn btn-primary btn-block" href="#/xac-thuc" data-close>Xác thực 3 lớp</a><button class="btn btn-yellow btn-block" id="bfDemo">⚡ Bật Verified (Demo)</button></div>`);
-      $("#bfDemo").onclick = () => { closeModal(); quickDemoVerify(); };
-      return;
-    }
-    toast("📍 Đã đặt kiểm tra phòng ưu tiên (báo cáo trong ≤24h)!");
+    openBuyPlanModal({
+      id: "addon-field-" + r.id,
+      name: `Kiểm tra phòng thực địa hộ · ${r.area}`,
+      price: 79000,
+      cycle: "1 lần · Báo cáo video ≤ 24h (cụm 3km)",
+      desc: "Nhân sự HOMIE đến tận nơi quay video khóa, PCCC, WC, an ninh hẻm và đối chiếu giá điện/nước thực tế với chủ trọ (ghi rõ giới hạn trách nhiệm với biến động ngoài kiểm soát sau ngày khảo sát).",
+      segment: "user",
+    });
   };
 }
 
 /* =========================================================
-   6. XÁC THỰC 3 LỚP & BẢNG GIÁ (CẬP NHẬT MINH BẠCH CHỦ TRỌ & MÔI GIỚI)
+   6. CỬA HÀNG GÓI DỊCH VỤ PHÂN VAI TRÒ + XÁC THỰC 3 LỚP + BẢNG GIÁ
+   - Tự động hiển thị đúng gói theo tài khoản đang đăng nhập:
+     • Khách / Thành viên / SV (.edu.vn → 99k)
+     • Chủ trọ chính chủ (199k/tháng · 549k/quý)
+     • Quản lý / Môi giới xác thực (299k/tháng · 799k/quý)
+     • Đối tác Dịch vụ Dọn nhà (Checklist 300k–500k/tháng · Affiliate 5–10%)
+     • Admin (Xem toàn bộ 4 phân khúc + Kinh tế đơn vị)
    ========================================================= */
-function pageVerify() {
-  const l1 = !!ME, l2 = isVerified(ME), l3 = ME?.roomVerified;
-  app.innerHTML = `<div class="container" style="padding:34px 0 70px">
-    <div class="section-head"><span class="eyebrow">🛡️ Xác minh & Bảo mật dữ liệu</span>
-      <h1 style="font-size:2.1rem">Xác thực 3 lớp – người thật, phòng thật</h1>
-      <p class="muted">HOMIE <b>không chụp, không lưu ảnh CCCD</b> – chỉ đối chiếu trực tiếp qua video 10–15’ tuân thủ Luật 91/2025 & NĐ 356/2025.</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
-        ${!l2 ? '<button class="btn btn-yellow btn-sm" id="quickVerDemo">⚡ Kích hoạt Verified nhanh (Demo)</button>' : '<span class="badge b-verified" style="padding:8px 14px">✓ Tài khoản đã là HOMIE Verified</span>'}
-        <a class="btn btn-ghost btn-sm" href="#/bang-gia">💳 Bảng giá & Lộ trình</a>
+let b2bCycle = "month"; // "month" | "quarter"
+let adminPlanTab = "user"; // tab xem gói trong chế độ Admin
+
+function openParentSummaryModal() {
+  const u = ME || DEMO_ME;
+  const edu = getEduEmail();
+  modal(`<div class="parent-cert">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <div class="brand"><img src="assets/logo.png" alt="" style="width:34px;height:34px"><span><b>HOMIE</b><small>Bản tóm tắt gửi phụ huynh</small></span></div>
+      <span class="badge b-room">✓ ĐÃ XÁC THỰC AN TOÀN</span>
+    </div>
+    <h3 style="margin:0 0 6px">📄 Chứng nhận Xác minh An toàn Chỗ ở & Bạn ở ghép</h3>
+    <p class="xs muted" style="margin-bottom:12px">Tài liệu tóm tắt minh bạch giúp phụ huynh ở quê hoàn toàn an tâm khi con em tìm phòng & ở ghép tại cụm ĐH TP. Thủ Đức.</p>
+    <div class="table-wrap" style="margin-bottom:12px">
+      <table class="fee-table">
+        <tbody>
+          <tr><td><b>Sinh viên / Thành viên</b></td><td>${esc(u.name.replace(/\(.*\)/, "").trim())} (${esc(u.job || "Sinh viên")})</td></tr>
+          <tr><td><b>Xác thực danh tính (QC2)</b></td><td>${isVerified(u) ? "✓ Đạt HOMIE Verified · Video 1-1 đối chiếu bản gốc" : "Cơ bản (OTP)"} · <b>0 lưu ảnh CCCD</b></td></tr>
+          <tr><td><b>Email trường (.edu.vn)</b></td><td>${edu ? esc(edu) + " ✓" : "Chưa gắn email trường"}</td></tr>
+          <tr><td><b>Bảo vệ trước khi cọc</b></td><td>Quiz Tình huống 2 tầng · Host 3 bên chốt quy tắc · Thỏa thuận sống chung điện tử</td></tr>
+          <tr><td><b>Hỗ trợ sau dọn vào</b></td><td>CSKH mốc D+7 & D+30 · Nút “Tôi đã an toàn” · Phản hồi khẩn ≤ 2h (8h–22h)</td></tr>
+          <tr><td><b>Hotline phụ huynh</b></td><td><b>1900 6868</b> · hotro@homie.vn · Tuân thủ Luật 91/2025 & NĐ 356/2025</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button type="button" class="btn btn-primary btn-sm" id="printParentCert">🖨️ In / Lưu PDF gửi phụ huynh</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-close>Đóng</button>
+    </div>
+  </div>`, true);
+  $("#printParentCert").onclick = () => window.print();
+}
+
+function openBuyPlanModal(plan) {
+  let useEdu = isEduVerified();
+  let useCard = false;
+  let payMethod = "qr";
+
+  const calcPrice = () => {
+    if (!plan.eduEligible) return plan.price;
+    return (useEdu || useCard) ? plan.svPrice : plan.price;
+  };
+
+  const render = () => {
+    const finalPrice = calcPrice();
+    const savedAmt = plan.eduEligible && finalPrice < plan.price ? (plan.price - finalPrice) : 0;
+    modal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+        <div>
+          <span class="eyebrow" style="margin-bottom:4px">💳 Đăng ký gói dịch vụ HOMIE</span>
+          <h3 style="margin:0">${esc(plan.name)}</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs" data-close>✕</button>
+      </div>
+      <p class="small muted" style="margin-bottom:12px">${esc(plan.desc || "")}</p>
+
+      ${plan.eduEligible ? `
+      <div class="edu-box ${useEdu || useCard ? "ok" : ""}" style="padding:12px 14px;margin-bottom:12px">
+        <div style="width:100%">
+          <b class="small">🎓 Ưu đãi Sinh viên (.edu.vn) – Giảm còn ${vnd(plan.svPrice)}</b>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+            <input class="input" id="ckEduIn" value="${esc(getEduEmail())}" placeholder="Nhập email .edu.vn (VD: 22520123@gm.uit.edu.vn)" style="flex:1;min-width:190px;padding:7px 10px;font-size:.82rem">
+            <button type="button" class="btn btn-primary btn-xs" id="ckEduVerify">Áp dụng</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="ckEduSample">⚡ Mẫu .edu.vn</button>
+          </div>
+          <label class="switch-row" style="margin-top:8px;font-size:.76rem">
+            <input type="checkbox" id="ckSvCard" ${useCard ? "checked" : ""}>
+            <span>Hoặc xác thực bằng Thẻ sinh viên bản gốc khi phỏng vấn Video 1-1</span>
+          </label>
+        </div>
+      </div>` : ""}
+
+      <div class="card card-pad" style="background:var(--blue-50);box-shadow:none;margin-bottom:12px;padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="small muted">Chu kỳ / định mức:</span>
+          <b class="small">${esc(plan.cycle)}</b>
+        </div>
+        ${savedAmt ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--green-600)">
+          <span class="small">Ưu đãi Sinh viên (.edu.vn):</span>
+          <b class="small">- ${vnd(savedAmt)}</b>
+        </div>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:8px">
+          <b>Tổng thanh toán:</b>
+          <span style="font-family:var(--font-display);font-size:1.38rem;font-weight:900;color:var(--blue-700)">${vnd(finalPrice)}</span>
+        </div>
+      </div>
+
+      <div class="field"><label>Phương thức thanh toán (Demo)</label>
+        <div class="tags">
+          <button type="button" class="chip ${payMethod === "qr" ? "on" : ""}" data-pm="qr">📱 Chuyển khoản VietQR</button>
+          <button type="button" class="chip ${payMethod === "wallet" ? "on" : ""}" data-pm="wallet">💳 Ví điện tử</button>
+          <button type="button" class="chip ${payMethod === "card" ? "on" : ""}" data-pm="card">🏦 Thẻ ATM / Visa</button>
+        </div>
+      </div>
+
+      <div class="insight good" style="padding:9px 12px;font-size:.77rem;margin-bottom:12px">
+        <span class="ii">🛡️</span>
+        <div><b>0 lưu ảnh CCCD · Cam kết hoàn tiền minh bạch:</b> Chưa Video 1-1 hoàn 100% · Chưa dùng Host hoàn 70% · Thiếu ứng viên thứ 2 sau 14 ngày hoàn 40% hoặc gia hạn +30 ngày miễn phí.</div>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost btn-sm" data-close>Huỷ</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ckPayOk">✓ Thanh toán & Kích hoạt (${vnd(finalPrice)})</button>
+      </div>`);
+
+    $$("[data-pm]").forEach(b => b.onclick = () => { payMethod = b.dataset.pm; render(); });
+    const ev = $("#ckEduVerify");
+    if (ev) ev.onclick = () => {
+      const val = $("#ckEduIn").value.trim();
+      if (!isValidEduEmail(val)) return toast("Email cần có đuôi <b>.edu.vn</b> (VD: 22520123@gm.uit.edu.vn).");
+      setEduEmailVerified(val); useEdu = true;
+      toast(`🎓 Đã áp dụng ưu đãi sinh viên .edu.vn — chỉ còn ${vnd(plan.svPrice)}!`);
+      render();
+    };
+    const es = $("#ckEduSample");
+    if (es) es.onclick = () => { setEduEmailVerified("22520123@gm.uit.edu.vn"); useEdu = true; render(); };
+    const sc = $("#ckSvCard");
+    if (sc) sc.onchange = e => { useCard = e.target.checked; render(); };
+
+    $("#ckPayOk").onclick = () => {
+      if (!ME) ME = JSON.parse(JSON.stringify(DEMO_ME));
+      const amt = calcPrice();
+      const orderId = "ORD-" + Math.floor(3000 + Math.random() * 6900);
+      const orders = getOrders();
+      orders.unshift({
+        id: orderId, userId: ME.id, userName: ME.name, role: getRole(),
+        planId: plan.id, planName: plan.name + (savedAmt ? " (Ưu đãi SV)" : ""),
+        amount: amt, cycle: plan.cycle, eduEmail: useEdu ? getEduEmail() : (useCard ? "Thẻ SV đối chiếu Video 1-1" : ""),
+        status: "active", at: Date.now()
+      });
+      saveOrders(orders);
+      if (plan.grantVerified) {
+        ME.tier = "verified";
+        ME.activePlan = plan.name;
+        ME.hostLeft = (plan.id === "host-extra") ? ((ME.hostLeft || 0) + 1) : 2;
+        ME.planFrozen = false;
+      }
+      if (plan.grantHostExtra) ME.hostLeft = (ME.hostLeft || 0) + 1;
+      if (plan.grantRoomVerified) ME.roomVerified = true;
+      if (plan.grantB2B) { ME.tier = "verified"; ME.b2bPlan = plan.name; }
+      saveMe();
+      closeModal();
+      toast(`🎉 Kích hoạt thành công <b>${esc(plan.name)}</b> (mã <b>${orderId}</b>)!`);
+      router();
+    };
+  };
+  render();
+}
+
+function renderRoleStorefront(root, opts = {}) {
+  const seg = getPricingSegment();
+  const activeSeg = seg === "admin" ? adminPlanTab : seg;
+  const eduOk = isEduVerified();
+  const eduMail = getEduEmail();
+  const roleInfo = ME ? ROLE_META[getRole()] : { icon: "👋", short: "Khách", label: "Khách (xem gói B2C Sinh viên / Ở ghép)", cls: "b-basic" };
+  const verifiedPrice = eduOk ? 99000 : 150000;
+  const renewPrice = eduOk ? 69000 : 99000;
+
+  const roleLabels = {
+    user: "👤 Người tìm ở ghép / Sinh viên (B2C)",
+    chutro: "🏠 Chủ trọ Chính chủ (B2B)",
+    moigioi: "💼 Quản lý tòa nhà / Môi giới Xác thực (B2B)",
+    partner: "🚚 Đối tác Dịch vụ Dọn nhà (Checklist)",
+  };
+
+  let bodyHtml = "";
+
+  if (activeSeg === "user") {
+    bodyHtml = `
+      ${ME && isVerified(ME) && getRole() === "user" ? `
+      <div class="sub-active-card">
+        <div>
+          <span class="badge b-room" style="margin-bottom:5px">✓ GÓI ĐANG HOẠT ĐỘNG</span>
+          <h3 style="margin:2px 0">${esc(ME.activePlan || "HOMIE Verified")} ${ME.planFrozen ? '<span class="badge b-field">❄️ Đang đóng băng bảo lưu</span>' : ""}</h3>
+          <div class="xs muted">Hiệu lực 30 ngày · Huy hiệu định danh lưu 12 tháng · Còn <b>${ME.hostLeft ?? 2} phiên Host 3 bên</b> (20–25p/phiên)${eduOk ? ` · 🎓 Email SV: <b>${esc(eduMail)}</b>` : ""}</div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-xs" id="btnRenewVer">🔄 Gia hạn kỳ mới (${vnd(renewPrice)})</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="btnFreezePlan">${ME.planFrozen ? "▶ Mở lại gói" : "❄️ Đóng băng (tối đa 6 tháng)"}</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="btnParentCert">📄 Gửi phụ huynh</button>
+          <a class="btn btn-yellow btn-xs" href="#/hop-nha">🧠 Làm Quiz Tầng 2</a>
+        </div>
+      </div>` : ""}
+
+      <!-- Hộp xác thực Email Sinh viên .edu.vn (Giảm ngay 150k → 99k) -->
+      <div class="edu-box ${eduOk ? "ok" : ""}">
+        <div style="max-width:520px">
+          <span class="badge ${eduOk ? "b-room" : "b-verified"}" style="margin-bottom:6px">${eduOk ? "✓ ĐÃ ÁP DỤNG ƯU ĐÃI SINH VIÊN" : "🎓 ƯU ĐÃI SINH VIÊN (.EDU.VN)"}</span>
+          <h3 style="margin:2px 0 4px">${eduOk ? `Giảm ngay 51.000đ: Gói Verified chỉ còn 99.000đ!` : "Đăng ký Email sinh viên (.edu.vn) — giảm 150k còn 99k/gói"}</h3>
+          <p class="xs muted" style="margin:0">${eduOk
+            ? `Email xác thực: <b>${esc(eduMail)}</b> · Gia hạn kỳ trọ mới trong 12 tháng chỉ còn <b>69.000đ</b> (không cần xác minh lại giấy tờ).`
+            : "Chỉ bằng ~4–6% một tháng tiền cọc phòng 2,5 triệu. Hỗ trợ mọi email trường đại học đuôi <code>.edu.vn</code> hoặc đối chiếu thẻ SV."}</p>
+        </div>
+        <form class="edu-form" id="eduVerifyForm">
+          <input class="input" id="eduMailIn" type="email" value="${esc(eduMail)}" placeholder="Nhập email trường (VD: 22520123@gm.uit.edu.vn)" />
+          <button type="submit" class="btn btn-primary btn-sm">${eduOk ? "Cập nhật" : "Xác nhận .edu.vn"}</button>
+          ${!eduOk ? '<button type="button" class="btn btn-ghost btn-xs" id="eduDemoBtn">⚡ Thử mẫu</button>' : '<button type="button" class="btn btn-ghost btn-xs" id="eduClearBtn">✕ Gỡ</button>'}
+        </form>
+      </div>
+
+      <!-- 3 Gói B2C: Khám phá 0đ · HOMIE Verified (99k/150k) · Combo Tân SV -->
+      <div class="grid g3" style="margin-bottom:22px">
+        <div class="plan-card">
+          <span class="badge b-basic" style="align-self:flex-start">Tầng kéo phễu · 100% tự động</span>
+          <h3 style="margin:10px 0 2px">Gói Khám phá</h3>
+          <div class="plan-price">0đ <small>/ mãi mãi</small></div>
+          <div class="plan-meta">Phù hợp xem thử phòng & đo độ hợp sơ bộ trước khi nâng cấp.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Hoàn thành Quiz Tầng 1 nhanh (nhịp ngủ, sạch sẽ, hút thuốc, thú cưng…)</li>
+            <li>Xem vòng tròn % Hợp Nhà & Điểm khác biệt sơ bộ</li>
+            <li>Xem Điểm tín nhiệm (★) & số ứng viên cụm 3km</li>
+            <li><b>Chống né nền tảng:</b> Avatar ẩn danh, ẩn SĐT, chặn link ngoài</li>
+            <li class="no">Quiz Tầng 2 (8 tình huống sống chuyên sâu)</li>
+            <li class="no">Chat ẩn SĐT & Phiên họp Host 3 bên</li>
+          </ul>
+          <a class="btn btn-ghost btn-block" style="margin-top:auto" href="#/hop-nha">Bắt đầu miễn phí →</a>
+        </div>
+
+        <div class="plan-card hot">
+          <span class="plan-badge">${eduOk ? "🎓 ƯU ĐÃI SV · TIẾT KIỆM 51K" : "⭐ GÓI LÕI DUY NHẤT"}</span>
+          <span class="badge b-verified" style="align-self:flex-start">Hiệu lực 30 ngày · Định danh 12 tháng</span>
+          <h3 style="margin:10px 0 2px">HOMIE Verified</h3>
+          <div class="plan-price">
+            ${eduOk ? `<span class="price-strike">150.000đ</span><span class="price-sv">99.000đ</span>` : `150.000đ`}
+            <small>/ gói</small>
+          </div>
+          <div class="xs" style="color:var(--green-600);font-weight:700;margin-bottom:6px">
+            ${eduOk ? "✓ Đã áp dụng giá sinh viên .edu.vn (Gia hạn kỳ sau: 69.000đ)" : "🎓 Sinh viên (.edu.vn): chỉ 99.000đ/gói · Gia hạn: 69k–99k"}
+          </div>
+          <div class="plan-meta"><b>Kích cung cụm 3km (100–150 phòng đầu):</b> Ưu đãi <b>49.000đ / 0đ</b> cho người có sẵn phòng hợp lệ quay <b>Live Room Tour</b>!</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Mở khóa <b>Quiz Tầng 2 (8 tình huống sống)</b> + gắn cờ Deal-breakers</li>
+            <li><b>Xác thực 3 lớp & Live Room Tour</b> ≤ 24h (<b>0 lưu ảnh CCCD</b>)</li>
+            <li><b>Chat bảo mật ẩn SĐT</b> không giới hạn 30 ngày + Radar cảnh báo cọc</li>
+            <li><b>02 phiên họp Video 3 bên cùng Host</b> (20–25p) chốt quy tắc bù trừ</li>
+            <li>Thỏa thuận sống chung điện tử + <b>Bản tóm tắt gửi phụ huynh</b></li>
+            <li>Hậu kiểm D+7 / D+30 · Nút “Tôi đã an toàn” · <b>Thẻ đổi bạn 0đ (48h)</b></li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:auto" id="buyVerMain">
+            🚀 Đăng ký HOMIE Verified · ${vnd(verifiedPrice)}
+          </button>
+        </div>
+
+        <div class="plan-card">
+          <span class="badge b-purple" style="align-self:flex-start">Combo mùa nhập học</span>
+          <h3 style="margin:10px 0 2px">Tân Sinh Viên – Phụ Huynh An Tâm</h3>
+          <div class="plan-price"><span class="price-strike">178.000đ</span>169.000đ <small>/ combo</small></div>
+          <div class="plan-meta">Dành cho sinh viên tỉnh xa & phụ huynh muốn kiểm tra phòng tận nơi trước khi lên nhập học.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Trọn gói <b>HOMIE Verified Sinh viên</b> (99k · 30 ngày · 2 phiên Host)</li>
+            <li>Kèm <b>01 lượt Kiểm tra phòng thực địa hộ</b> cụm 3km (trị giá 79k)</li>
+            <li>Nhân sự quay video khóa, PCCC, WC & đối chiếu điện nước ≤ 24h</li>
+            <li>Xuất ngay <b>Bản tóm tắt xác minh gửi phụ huynh ở quê</b></li>
+            <li>Ưu tiên ghép đôi nhận gợi ý trong 24–48 giờ</li>
+          </ul>
+          <button type="button" class="btn btn-yellow btn-block" style="margin-top:auto" id="buyComboTsv">
+            🎓 Đăng ký Combo · 169.000đ
+          </button>
+        </div>
+      </div>
+
+      <!-- Dịch vụ bổ trợ mua lẻ B2C -->
+      <h3 style="margin:0 0 10px">🧩 Dịch vụ bổ trợ mua lẻ (Add-ons người thuê)</h3>
+      <div class="grid g3" style="margin-bottom:22px">
+        <div class="addon-card">
+          <span class="badge b-room" style="align-self:flex-start">Từ Năm 1 · Cụm 3km</span>
+          <b>📍 Kiểm tra phòng thực địa hộ</b>
+          <div class="ap">79.000đ <small class="xs muted">/ phòng</small></div>
+          <p class="xs muted" style="margin:0">Quay video thực tế cấu trúc, khóa, PCCC, WC, an ninh hẻm, đối chiếu điện/nước với chủ trọ và gửi báo cáo ≤ 24h.</p>
+          <button type="button" class="btn btn-ghost btn-xs" style="margin-top:auto" data-buy-addon="field">Đặt kiểm phòng hộ · 79k</button>
+        </div>
+        <div class="addon-card">
+          <span class="badge b-verified" style="align-self:flex-start">Từ phiên thứ 3</span>
+          <b>🎥 Phiên họp Host 3 bên bổ sung</b>
+          <div class="ap">29.000đ <small class="xs muted">/ phiên</small></div>
+          <p class="xs muted" style="margin:0">Dành cho tài khoản Verified đã dùng hết 02 phiên chuẩn muốn mở thêm phiên điều phối 20–25 phút với ứng viên mới.</p>
+          <button type="button" class="btn btn-ghost btn-xs" style="margin-top:auto" data-buy-addon="host">Mua thêm 1 phiên Host · 29k</button>
+        </div>
+        <div class="addon-card">
+          <span class="badge b-field" style="align-self:flex-start">Cuối Năm 2 – Năm 3</span>
+          <b>🔐 Bảo chứng giữ cọc (Escrow)</b>
+          <div class="ap">1% – 1,5% <small class="xs muted">(tối đa 50.000đ/ca)</small></div>
+          <p class="xs muted" style="margin:0">Khóa tiền cọc qua cổng thanh toán/ngân hàng được NHNN cấp phép, chỉ giải ngân khi xác nhận nhận phòng an toàn.</p>
+          <button type="button" class="btn btn-ghost btn-xs" style="margin-top:auto" data-buy-addon="escrow">Tìm hiểu & Đăng ký trước</button>
+        </div>
+      </div>`;
+  } else if (activeSeg === "chutro") {
+    const isQ = b2bCycle === "quarter";
+    const price = isQ ? 549000 : 199000;
+    bodyHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+        <div>
+          <span class="badge b-room">🏠 Nhóm gói B2B · Chủ trọ Chính chủ</span>
+          <h3 style="margin:6px 0 2px">Gói dành riêng cho Chủ nhà trọ chính chủ (1–5 phòng trống/tháng)</h3>
+          <p class="xs muted" style="margin:0">Nguyên tắc bảo vệ người thuê: Tin <b>Chủ trọ chính chủ</b> luôn được ưu tiên hiển thị <b>TRÊN</b> tin Quản lý / Môi giới.</p>
+        </div>
+        <div class="cycle-switch">
+          <button type="button" class="${!isQ ? "on" : ""}" data-b2bc="month">Theo tháng</button>
+          <button type="button" class="${isQ ? "on" : ""}" data-b2bc="quarter">Theo quý (Tiết kiệm 48k)</button>
+        </div>
+      </div>
+
+      <div class="grid g3" style="margin-bottom:22px">
+        <div class="plan-card hot">
+          <span class="plan-badge">🏠 ƯU TIÊN XẾP TRÊN MÔI GIỚI</span>
+          <span class="badge b-room" style="align-self:flex-start">Mở bán chính thức từ Năm 2</span>
+          <h3 style="margin:10px 0 2px">Chủ trọ Chính chủ Xác thực</h3>
+          <div class="plan-price">${vnd(price)} <small>/ ${isQ ? "quý (3 tháng)" : "tháng"}</small></div>
+          <div class="plan-meta">${isQ ? "Chỉ còn 183.000đ/tháng · Tiết kiệm 48.000đ" : "Hoặc đăng ký theo quý chỉ 549.000đ/quý"}</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Gắn nhãn xanh <b>“Chủ trọ Chính chủ – Đã kiểm định”</b></li>
+            <li>Đăng tối đa <b>05 tin phòng</b> hoạt động cùng lúc</li>
+            <li>Tiếp cận trực tiếp tệp SV đã Verified (giảm rủi ro quỵt tiền, hư hại)</li>
+            <li>Cung cấp sẵn bộ mẫu hợp đồng thuê nhà chuẩn minh bạch</li>
+            <li><b>Ràng buộc chất lượng:</b> Xác nhận “còn phòng” sau 14 ngày; ≥ 2 báo cáo sai giá/ép cọc → khóa vĩnh viễn, không hoàn phí</li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:auto" id="buyChuTro">
+            🏠 Đăng ký Gói Chính chủ · ${vnd(price)}
+          </button>
+        </div>
+
+        <div class="plan-card">
+          <span class="badge b-verified" style="align-self:flex-start">Add-on có kiểm duyệt QC3</span>
+          <h3 style="margin:10px 0 2px">Đẩy tin & Banner Cụm trường</h3>
+          <div class="plan-price">39k – 59k <small>/ tin / 7 ngày</small></div>
+          <div class="plan-meta">Banner cụm trường (cao điểm T8–T10): <b>300.000đ – 500.000đ / tuần</b></div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Đưa tin lên đầu cụm trường ĐH & gắn thẻ <b>“Phòng xác thực nổi bật”</b></li>
+            <li><b>Điều kiện cứng:</b> Chỉ mở bán cho phòng đã vượt qua <b>QC3</b> (giấy tờ + Live Room Tour + cam kết giá & PCCC) và duy trì <b>≥ 4,0★</b></li>
+            <li>Tự động gỡ quảng cáo không hoàn phí nếu bị báo cáo sai giá hoặc hết phòng</li>
+          </ul>
+          <button type="button" class="btn btn-yellow btn-block" style="margin-top:auto" id="buyBoost">
+            🚀 Mua gói Đẩy tin 7 ngày · 49.000đ
+          </button>
+        </div>
+
+        <div class="plan-card">
+          <span class="badge b-field" style="align-self:flex-start">Ưu đãi Năm 1 · Kích cung cụm 3km</span>
+          <h3 style="margin:10px 0 2px">Kích cung 100–150 phòng đầu</h3>
+          <div class="plan-price">0đ – 49k <small>/ phòng xác minh</small></div>
+          <div class="plan-meta">Áp dụng giới hạn khi mở mới mỗi cụm 3km ĐH Thủ Đức.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Miễn phí hoặc giảm 50% (49k) phí xác minh quay <b>Live Room Tour</b></li>
+            <li>Đội ngũ HOMIE hỗ trợ đăng tin chuẩn QC3 & kiểm tra điện nước minh bạch</li>
+            <li>Nhận lịch hẹn xem phòng trực tiếp trong mục <b>Tài khoản → Lịch hẹn</b></li>
+          </ul>
+          <a class="btn btn-ghost btn-block" style="margin-top:auto" href="#/ky-gui">📝 Gửi phòng Ký gửi ngay →</a>
+        </div>
+      </div>`;
+  } else if (activeSeg === "moigioi") {
+    const isQ = b2bCycle === "quarter";
+    const price = isQ ? 799000 : 299000;
+    bodyHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+        <div>
+          <span class="badge b-field">💼 Nhóm gói B2B · Quản lý tòa nhà & Môi giới Xác thực</span>
+          <h3 style="margin:6px 0 2px">Gói dành cho Hệ thống phòng lớn, KTX tư nhân & Môi giới có pháp nhân</h3>
+          <p class="xs muted" style="margin:0">Cấm tuyệt đối môi giới tự do trá hình. Bắt buộc gắn nhãn phân biệt & cam kết <b>0 tin ảo – 0 thu phí dẫn xem SV</b>.</p>
+        </div>
+        <div class="cycle-switch">
+          <button type="button" class="${!isQ ? "on" : ""}" data-b2bc="month">Theo tháng</button>
+          <button type="button" class="${isQ ? "on" : ""}" data-b2bc="quarter">Theo quý (Tiết kiệm 98k)</button>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-bottom:22px">
+        <div class="plan-card hot">
+          <span class="plan-badge">🏢 TỐI ĐA 20 TIN · QUẢN LÝ CỤM</span>
+          <span class="badge b-field" style="align-self:flex-start">Cần pháp nhân / giấy ủy quyền chủ nhà</span>
+          <h3 style="margin:10px 0 2px">Đối tác Quản lý / Môi giới Xác thực</h3>
+          <div class="plan-price">${vnd(price)} <small>/ ${isQ ? "quý (3 tháng)" : "tháng"}</small></div>
+          <div class="plan-meta">${isQ ? "Chỉ ~266.000đ/tháng · Tiết kiệm 98.000đ" : "Hoặc gói quý 799.000đ/quý (tiết kiệm 98k)"}</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Gắn nhãn công khai <b>“Đối tác Quản lý / Môi giới Xác thực”</b></li>
+            <li>Đăng tối đa <b>20 tin phòng</b> kèm bảng quản lý tình trạng trống theo cụm trường</li>
+            <li><b>Gợi ý nguồn phòng trong luồng “Tìm phòng chung”</b> của các cặp vừa ghép xong</li>
+            <li>Ký cam kết <b>0 tin ảo · 0 ảnh sai thực tế · 0 thu phí dẫn xem</b> sinh viên</li>
+            <li><b>Chế tài cứng:</b> Nhắc xác nhận còn phòng sau 14 ngày; ≥ 2 báo cáo sai giá/ép cọc → khóa vĩnh viễn, không hoàn phí</li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:auto" id="buyMoiGioi">
+            💼 Đăng ký Gói Đối tác / MG · ${vnd(price)}
+          </button>
+        </div>
+
+        <div class="plan-card">
+          <span class="badge b-verified" style="align-self:flex-start">Add-on Quảng cáo QC3 (≥ 4,0★)</span>
+          <h3 style="margin:10px 0 2px">Đẩy tin cụm & Banner cao điểm T8–T10</h3>
+          <div class="plan-price">39k – 59k <small>/ tin / 7 ngày</small></div>
+          <div class="plan-meta">Banner cụm trường ĐH: <b>300.000đ – 500.000đ / tuần</b> · Chỉ áp dụng cho tài khoản đang dùng Gói B2B.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Hiển thị thẻ <b>“Phòng xác thực nổi bật”</b> theo từng cụm trường ĐH</li>
+            <li>Chỉ bán cho phòng đã qua <b>QC3 3 bước</b> (giấy tờ + Live Room Tour + cam kết giá & PCCC) và duy trì <b>≥ 4,0★</b></li>
+            <li><b>Quy tắc hiển thị minh bạch:</b> Tin Sinh viên ở ghép & Chủ trọ chính chủ luôn xếp ưu tiên trên tin Đối tác/MG</li>
+          </ul>
+          <div style="display:grid;gap:8px;margin-top:auto">
+            <button type="button" class="btn btn-yellow btn-block" id="buyBoost">🚀 Đẩy tin QC3 (7 ngày) · 49.000đ</button>
+            <button type="button" class="btn btn-ghost btn-block btn-sm" id="buyBanner">🏷️ Đặt Banner cụm (1 tuần) · 390.000đ</button>
+          </div>
+        </div>
+      </div>`;
+  } else if (activeSeg === "partner") {
+    bodyHtml = `
+      <div style="margin-bottom:16px">
+        <span class="badge b-field">🚚 Hệ sinh thái Đối tác theo ngữ cảnh</span>
+        <h3 style="margin:6px 0 2px">Xuất hiện đúng trong “Checklist Dọn Vào Phòng Mới”</h3>
+        <p class="xs muted" style="margin:0">Không treo banner đại trà gây loãng — đối tác chỉ xuất hiện ngay khi cặp ghép đôi hoàn tất ký <b>Thỏa thuận sống chung điện tử</b> (đúng 100% thời điểm cần chuyển trọ, vệ sinh, sửa chữa, mua nội thất).</p>
+      </div>
+      <div class="grid g2" style="margin-bottom:22px">
+        <div class="plan-card hot">
+          <span class="plan-badge">🔥 THÍ ĐIỂM 0Đ NĂM 1</span>
+          <span class="badge b-room" style="align-self:flex-start">Lớp thu phí 1 · Từ Năm 2</span>
+          <h3 style="margin:10px 0 2px">Phí hiển thị Checklist theo cụm trường</h3>
+          <div class="plan-price">300k – 500k <small>/ đối tác / tháng</small></div>
+          <div class="plan-meta"><b>Giai đoạn thí điểm Năm 1:</b> Miễn phí chọn lọc 2–3 đối tác uy tín quanh cụm 3km ĐH Thủ Đức để thu thập đánh giá thực tế.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Hiển thị trực tiếp trong <b>Checklist Dọn Vào Phòng Mới</b> kèm mã ưu đãi độc quyền</li>
+            <li>Bắt buộc niêm yết bảng giá công khai minh bạch (không “chặt chém” SV)</li>
+            <li><b>2 ngưỡng chất lượng:</b> ≥ 4,0★ Đối tác khuyên dùng · &lt; 3,8★ Cảnh báo · &lt; 3,5★ (từ ≥ 5 đánh giá) hoặc thu phí ẩn → <b>tự động tạm ẩn</b></li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-block" style="margin-top:auto" id="buyPartnerSlot">
+            🚚 Đăng ký hiển thị Checklist · 300.000đ/tháng
+          </button>
+        </div>
+
+        <div class="plan-card">
+          <span class="badge b-verified" style="align-self:flex-start">Lớp thu phí 2 · Cuối Năm 2 – Năm 3</span>
+          <h3 style="margin:10px 0 2px">Phí kết nối Affiliate theo đơn thành công</h3>
+          <div class="plan-price">5% – 10% <small>/ đơn nội thất</small></div>
+          <div class="plan-meta">Hoặc <b>15.000đ – 30.000đ / chuyến</b> chuyển trọ — đối soát cuối tháng qua mã ưu đãi HOMIE.</div>
+          <ul class="ul-check" style="margin-bottom:16px">
+            <li>Chỉ tính phí khi phát sinh đơn đặt thực tế qua mã ưu đãi HOMIE</li>
+            <li>Phù hợp xe ba gác/tải nhỏ, vệ sinh phòng, sửa điện nước & gia dụng SV</li>
+            <li>Tự động thống kê đơn đặt trong hệ thống Đối tác & Admin</li>
+          </ul>
+          <a class="btn btn-ghost btn-block" style="margin-top:auto" href="#/dich-vu">Xem danh sách đối tác hiện tại →</a>
+        </div>
+      </div>`;
+  }
+
+  root.innerHTML = `
+    <!-- Thanh nhận diện vai trò tài khoản đang đăng nhập -->
+    <div class="role-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="badge ${roleInfo.cls}">${roleInfo.icon} Đang xem theo tài khoản: <b>${esc(ME ? ME.name : "Khách")}</b></span>
+        <span class="xs muted">→ <b>${roleLabels[activeSeg]}</b></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="xs muted" style="font-weight:700">${seg === "admin" ? "Admin xem phân khúc:" : "🔁 Đổi TK Demo xem gói khác:"}</span>
+        <div class="role-pills">
+          <button type="button" class="role-pill ${activeSeg === "user" ? "on" : ""}" data-swrole="0|user">👤 SV / Thành viên</button>
+          <button type="button" class="role-pill ${activeSeg === "chutro" ? "on" : ""}" data-swrole="1|chutro">🏠 Chủ trọ</button>
+          <button type="button" class="role-pill ${activeSeg === "moigioi" ? "on" : ""}" data-swrole="2|moigioi">💼 Môi giới / QL</button>
+          <button type="button" class="role-pill ${activeSeg === "partner" ? "on" : ""}" data-swrole="3|partner">🚚 Đối tác DV</button>
+        </div>
       </div>
     </div>
-    <div class="layers">
-      <div class="card layer ${l1 ? "done" : ""}"><div class="lv">Lớp 1 · Miễn phí</div><h3>OTP SĐT + Email</h3><p class="small muted">Xác thực SĐT & email trường/cá nhân. Phân rõ vai trò Thành viên hoặc Chủ trọ/Môi giới.</p>${l1 ? '<span class="badge b-basic">✓ Hoàn tất</span>' : '<button class="btn btn-primary btn-sm" id="doL1">Xác thực OTP</button>'}</div>
-      <div class="card layer ${l2 ? "done" : ""}"><div class="lv">Lớp 2 · Gói Verified (150k)</div><h3>Phỏng vấn video 10–15’</h3><p class="small muted">Đối chiếu giấy tờ bản gốc trực tiếp – <b>0 lưu ảnh CCCD</b>. Mở chat ẩn SĐT & Video 3 bên.</p>${l2 ? '<span class="badge b-verified">✓ Verified</span>' : `<button class="btn btn-yellow btn-sm" id="doL2" ${l1 ? "" : "disabled"}>Đặt lịch · 150.000đ</button>`}</div>
-      <div class="card layer ${l3 ? "done" : ""}"><div class="lv">Lớp 3 · Người có phòng / Chủ trọ</div><h3>Video xác minh chỗ ở</h3><p class="small muted">Quay video phòng 15–20’ + giấy tờ/ủy quyền cho thuê (che thông tin nhạy cảm).</p>${l3 ? '<span class="badge b-room">🎥 Đã xác minh</span>' : `<button class="btn btn-ghost btn-sm" id="doL3" ${l2 ? "" : "disabled"}>Gửi video phòng</button>`}</div>
+
+    ${seg === "admin" ? `<div class="insight good" style="margin-bottom:16px"><span class="ii">⚙️</span><div class="small"><b>Chế độ Quản trị viên:</b> Bạn có thể xem trước toàn bộ 4 phân khúc gói (B2C · Chủ trọ · Môi giới/QL · Đối tác Dịch vụ) mà không cần đổi tài khoản. Hiện có <b>${getOrders().length}</b> đơn đăng ký gói trong hệ thống (<a href="#/quan-tri">Xem chi tiết tại Admin →</a>).</div></div>` : ""}
+
+    ${bodyHtml}`;
+
+  /* Bind switching & purchase actions */
+  $$("[data-swrole]", root).forEach(b => b.onclick = () => {
+    const [idx, tabKey] = b.dataset.swrole.split("|");
+    if (seg === "admin") {
+      adminPlanTab = tabKey;
+      renderRoleStorefront(root, opts);
+    } else {
+      const acc = DEMO_ACCOUNTS[+idx];
+      ME = JSON.parse(JSON.stringify(acc));
+      saveMe();
+      toast(`${ROLE_META[getRole()].icon} Đã chuyển sang tài khoản <b>${esc(ME.name)}</b> — hiển thị gói tương ứng!`);
+      if (opts.onChange) opts.onChange(); else router();
+    }
+  });
+  $$("[data-b2bc]", root).forEach(b => b.onclick = () => { b2bCycle = b.dataset.b2bc; renderRoleStorefront(root, opts); });
+
+  const ef = $("#eduVerifyForm", root);
+  if (ef) ef.onsubmit = e => {
+    e.preventDefault();
+    const val = $("#eduMailIn", root).value.trim();
+    if (!isValidEduEmail(val)) return toast("Vui lòng nhập đúng email trường đại học có đuôi <b>.edu.vn</b> (VD: 22520123@gm.uit.edu.vn).");
+    setEduEmailVerified(val);
+    toast("🎓 Xác thực email .edu.vn thành công! Giá gói Verified đã giảm từ 150.000đ → 99.000đ.");
+    renderRoleStorefront(root, opts);
+  };
+  const edb = $("#eduDemoBtn", root);
+  if (edb) edb.onclick = () => { setEduEmailVerified("22520123@gm.uit.edu.vn"); toast("🎓 Đã áp dụng email mẫu 22520123@gm.uit.edu.vn — giá chỉ còn 99.000đ!"); renderRoleStorefront(root, opts); };
+  const ecb = $("#eduClearBtn", root);
+  if (ecb) ecb.onclick = () => { setEduEmailVerified(""); toast("Đã gỡ ưu đãi email .edu.vn."); renderRoleStorefront(root, opts); };
+
+  const bvm = $("#buyVerMain", root);
+  if (bvm) bvm.onclick = () => openBuyPlanModal({
+    id: "verified", name: "Gói HOMIE Verified", price: 150000, svPrice: 99000, eduEligible: true,
+    cycle: "30 ngày · 02 phiên Host 3 bên · Định danh 12 tháng",
+    desc: "Mở khóa Quiz Tầng 2 (8 tình huống sống), Xác thực 3 lớp & Live Room Tour (0 lưu CCCD), Chat ẩn SĐT không giới hạn, 2 phiên Host 3 bên, Thỏa thuận điện tử & Thẻ đổi bạn 48h.",
+    grantVerified: true, segment: "user",
+  });
+  const bct = $("#buyComboTsv", root);
+  if (bct) bct.onclick = () => openBuyPlanModal({
+    id: "combo-tsv", name: "Combo Tân Sinh Viên – Phụ Huynh An Tâm", price: 169000,
+    cycle: "30 ngày Verified SV + 01 lượt kiểm phòng thực địa cụm 3km",
+    desc: "Bao gồm HOMIE Verified SV (.edu.vn) + Nhân sự đến tận nơi quay video kiểm tra phòng ≤ 24h + Bản tóm tắt xác minh gửi phụ huynh.",
+    grantVerified: true, segment: "user",
+  });
+  const brv = $("#btnRenewVer", root);
+  if (brv) brv.onclick = () => openBuyPlanModal({
+    id: "verified-renew", name: "Gia hạn điều phối & Host HOMIE (Khách cũ 12 tháng)", price: 99000, svPrice: 69000, eduEligible: true,
+    cycle: "30 ngày mới · +02 phiên Host · Không cần xác minh lại giấy tờ",
+    desc: "Ưu đãi dành riêng cho tài khoản đã lưu huy hiệu Verified trong 12 tháng cần tìm bạn ghép cho kỳ trọ mới.",
+    grantVerified: true, segment: "user",
+  });
+  const bfp = $("#btnFreezePlan", root);
+  if (bfp) bfp.onclick = () => {
+    ME.planFrozen = !ME.planFrozen; saveMe();
+    toast(ME.planFrozen ? "❄️ Đã đóng băng bảo lưu gói (tối đa 06 tháng)!" : "▶ Đã mở hoạt động lại gói HOMIE Verified!");
+    renderRoleStorefront(root, opts);
+  };
+  const bpc = $("#btnParentCert", root);
+  if (bpc) bpc.onclick = openParentSummaryModal;
+
+  $$("[data-buy-addon]", root).forEach(b => b.onclick = () => {
+    const k = b.dataset.buyAddon;
+    if (k === "field") openBuyPlanModal({ id: "addon-field", name: "Kiểm tra phòng thực địa hộ (cụm 3km)", price: 79000, cycle: "1 phòng · Báo cáo video ≤ 24h", desc: "Nhân sự đến tận nơi kiểm tra khóa, PCCC, WC, an ninh hẻm và đối chiếu điện nước với chủ trọ.", segment: "user" });
+    else if (k === "host") openBuyPlanModal({ id: "host-extra", name: "Phiên họp Host 3 bên bổ sung", price: 29000, cycle: "1 phiên (20–25 phút · Kịch bản 4 bước)", desc: "Mở thêm 01 phiên họp điều phối trung lập từ phiên thứ 3 trở đi.", grantHostExtra: true, segment: "user" });
+    else openBuyPlanModal({ id: "addon-escrow", name: "Đăng ký trước Bảo chứng giữ cọc (Escrow)", price: 50000, cycle: "1%–1,5% tiền cọc (tối đa 50.000đ/ca)", desc: "Tích hợp cổng thanh toán/ngân hàng được NHNN cấp phép — chỉ giải ngân cọc khi bạn xác nhận nhận phòng an toàn.", segment: "user" });
+  });
+
+  const bchu = $("#buyChuTro", root);
+  if (bchu) bchu.onclick = () => {
+    const isQ = b2bCycle === "quarter";
+    openBuyPlanModal({ id: isQ ? "chutro-q" : "chutro-m", name: `Chủ trọ Chính chủ Xác thực (${isQ ? "Theo quý" : "Theo tháng"})`, price: isQ ? 549000 : 199000, cycle: isQ ? "3 tháng · Tối đa 5 tin · Nhãn xanh Chính chủ" : "1 tháng · Tối đa 5 tin · Nhãn xanh Chính chủ", desc: "Ưu tiên hiển thị trên tin Quản lý/Môi giới, tiếp cận tệp SV đã Verified & bộ mẫu HĐ chuẩn.", grantB2B: true, segment: "chutro" });
+  };
+  const bmg = $("#buyMoiGioi", root);
+  if (bmg) bmg.onclick = () => {
+    const isQ = b2bCycle === "quarter";
+    openBuyPlanModal({ id: isQ ? "moigioi-q" : "moigioi-m", name: `Đối tác Quản lý / Môi giới Xác thực (${isQ ? "Theo quý" : "Theo tháng"})`, price: isQ ? 799000 : 299000, cycle: isQ ? "3 tháng · Tối đa 20 tin · Quản lý cụm" : "1 tháng · Tối đa 20 tin · Quản lý cụm", desc: "Gắn nhãn phân biệt công khai, bảng quản lý phòng trống theo cụm trường và gợi ý vào luồng Tìm phòng chung.", grantB2B: true, segment: "moigioi" });
+  };
+  const bbst = $("#buyBoost", root);
+  if (bbst) bbst.onclick = () => openBuyPlanModal({ id: "addon-boost", name: "Đẩy tin nổi bật có kiểm duyệt QC3 (7 ngày)", price: 49000, cycle: "7 ngày · Yêu cầu phòng đạt QC3 & ≥ 4,0★", desc: "Đưa tin phòng lên đầu cụm trường ĐH kèm thẻ Phòng xác thực nổi bật.", segment: activeSeg });
+  const bban = $("#buyBanner", root);
+  if (bban) bban.onclick = () => openBuyPlanModal({ id: "addon-banner", name: "Banner cụm trường ĐH (1 tuần)", price: 390000, cycle: "7 ngày · Cao điểm nhập học T8–T10", desc: "Hiển thị nổi bật tại cụm trường mục tiêu cho hệ thống phòng đạt chuẩn QC3 ≥ 4,0★.", segment: activeSeg });
+  const bps = $("#buyPartnerSlot", root);
+  if (bps) bps.onclick = () => openBuyPlanModal({ id: "partner-slot", name: "Gói hiển thị Checklist Dọn Vào Phòng Mới", price: 300000, cycle: "1 tháng / cụm trường (Miễn phí thí điểm N1)", desc: "Xuất hiện ngay sau khi cặp ghép đôi ký Thỏa thuận sống chung điện tử; tự động tạm ẩn nếu < 3,5★ hoặc thu phí ẩn.", grantB2B: true, segment: "partner" });
+}
+
+function pageVerify() {
+  const l1 = !!ME, l2 = isVerified(ME), l3 = ME?.roomVerified;
+  const eduOk = isEduVerified();
+  app.innerHTML = `<div class="container" style="padding:28px 0 74px">
+    <div class="store-head">
+      <div style="max-width:680px">
+        <span class="eyebrow" style="background:rgba(255,201,40,.2);color:var(--yellow-400);margin-bottom:8px">🛡️ Xác thực 3 lớp & Đăng ký Gói dịch vụ HOMIE</span>
+        <h1 style="font-size:2rem">Người thật · Phòng thật · Gói minh bạch theo vai trò</h1>
+        <p class="small">HOMIE <b>không chụp, không lưu ảnh CCCD</b> (Luật 91/2025 & NĐ 356/2025). Chọn gói tương ứng với vai trò của bạn ngay bên dưới — Sinh viên có email <b>.edu.vn</b> giảm ngay <b>150k → 99k</b>!</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-yellow btn-sm" href="#/hop-nha">🧠 Làm Quiz 2 tầng</a>
+        <a class="btn btn-glass btn-sm" href="#/bang-gia">📊 Xem Lộ trình & Bảng giá</a>
+      </div>
     </div>
-    <div class="card card-pad" style="margin-top:24px"><h3>5 chốt kiểm soát chất lượng (QC)</h3>
+
+    <!-- NƠI BÁN GÓI DỊCH VỤ HIỂN THỊ NGAY KHI VÀO TRANG (THEO VAI TRÒ TÀI KHOẢN) -->
+    <div id="verifyStoreMount"></div>
+
+    <!-- TIẾN TRÌNH XÁC THỰC 3 LỚP -->
+    <div style="margin-top:26px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <h2 style="margin:0;font-size:1.35rem">🛡️ Tiến trình Xác thực 3 lớp của tài khoản hiện tại</h2>
+        ${!l2 ? '<button class="btn btn-yellow btn-xs" id="quickVerDemo">⚡ Bật Verified nhanh (Demo)</button>' : '<span class="badge b-room">✓ Đã đạt HOMIE Verified (Lưu định danh 12 tháng)</span>'}
+      </div>
+      <div class="layers">
+        <div class="card layer ${l1 ? "done" : ""}"><div class="lv">Lớp 1 · Miễn phí</div><h3>OTP SĐT + Email (.edu.vn)</h3><p class="small muted">Xác thực SĐT & email trường (.edu.vn giảm gói còn 99k). Phân rõ vai trò Thành viên, Chủ trọ, Môi giới hoặc Đối tác.</p>${l1 ? '<span class="badge b-basic">✓ Hoàn tất</span>' : '<button class="btn btn-primary btn-sm" id="doL1">Xác thực OTP</button>'}</div>
+        <div class="card layer ${l2 ? "done" : ""}"><div class="lv">Lớp 2 · Gói Verified (${eduOk ? "99k SV" : "150k · SV 99k"})</div><h3>Phỏng vấn Video 1-1 (10–15’)</h3><p class="small muted">Đối chiếu giấy tờ bản gốc trực tiếp – <b>0 lưu ảnh CCCD</b>. SLA ≤ 24h. Mở khóa Quiz Tầng 2, Chat ẩn SĐT & 2 phiên Host 3 bên.</p>${l2 ? '<span class="badge b-verified">✓ Verified</span>' : `<button class="btn btn-yellow btn-sm" id="doL2" ${l1 ? "" : "disabled"}>Đặt lịch · ${eduOk ? "99.000đ" : "150.000đ"}</button>`}</div>
+        <div class="card layer ${l3 ? "done" : ""}"><div class="lv">Lớp 3 · Live Room Tour (0đ di chuyển)</div><h3>Video xác minh chỗ ở QC3</h3><p class="small muted">Quay trực tiếp không gian, khóa, PCCC, WC lồng trong Video Call (hoặc ưu đãi 49k/0đ cho 100–150 phòng đầu cụm 3km).</p>${l3 ? '<span class="badge b-room">🎥 Đã xác minh</span>' : `<button class="btn btn-ghost btn-sm" id="doL3" ${l2 ? "" : "disabled"}>Gửi Live Room Tour</button>`}</div>
+      </div>
+    </div>
+
+    <!-- 5 CHỐT QC -->
+    <div class="card card-pad" style="margin-top:22px"><h3>🧾 5 chốt kiểm soát chất lượng (QC)</h3>
       <div class="qc-flow">
-        <div class="qc"><b>QC1</b>Kỹ thuật & pháp lý đạt chuẩn</div>
-        <div class="qc"><b>QC2</b>Xác minh danh tính người dùng, chủ trọ & môi giới</div>
-        <div class="qc"><b>QC3</b>Tin đúng thực tế, nhãn nguồn đăng & phí công khai</div>
-        <div class="qc"><b>QC4</b>Chat ẩn SĐT + cảnh báo từ khóa cọc</div>
-        <div class="qc"><b>QC5</b>Đánh giá 2 chiều D+7/D+30 & đối tác ≥3,5★</div>
+        <div class="qc"><b>QC1</b>Kỹ thuật & pháp lý (0 lưu ảnh CCCD)</div>
+        <div class="qc"><b>QC2</b>Xác minh danh tính SV, chủ trọ & môi giới</div>
+        <div class="qc"><b>QC3</b>Giấy tờ + Live Room Tour + cam kết giá & PCCC</div>
+        <div class="qc"><b>QC4</b>Chat ẩn SĐT + radar cảnh báo cọc</div>
+        <div class="qc"><b>QC5</b>Đánh giá 2 chiều D+7/D+30 & đối tác ≥ 3,5★</div>
+      </div>
+    </div>
+
+    <!-- 4 CAM KẾT BẢO VỆ NGƯỜI MUA -->
+    <div style="margin-top:22px">
+      <h3 style="margin-bottom:12px">💎 4 Cam kết bảo vệ quyền lợi người mua gói HOMIE Verified</h3>
+      <div class="grid g2">
+        ${RISK_GUARANTEES.map(g => `<div class="guarantee-card"><div class="gi">${g.icon}</div><div><b class="small" style="display:block;margin-bottom:3px">${esc(g.title)}</b><p class="xs muted" style="margin:0">${esc(g.desc)}</p></div></div>`).join("")}
       </div>
     </div>
   </div>`;
+
+  renderRoleStorefront($("#verifyStoreMount"), { onChange: () => pageVerify() });
   const qvd = $("#quickVerDemo"); if (qvd) qvd.onclick = quickDemoVerify;
   const b1 = $("#doL1"); if (b1) b1.onclick = () => openAuthModal("login");
-  const b2 = $("#doL2"); if (b2) b2.onclick = () => slotModal("📹 Đặt lịch phỏng vấn xác minh", "10–15 phút qua video – <b>0 lưu ảnh CCCD</b>.", () => { ME.tier = "verified"; saveMe(); toast("🎉 Đã hoàn tất HOMIE Verified (mô phỏng)!"); router(); });
-  const b3 = $("#doL3"); if (b3) b3.onclick = () => { ME.roomVerified = true; saveMe(); toast("🎥 Đã cập nhật xác minh phòng!"); router(); };
+  const b2 = $("#doL2"); if (b2) b2.onclick = () => slotModal("📹 Đặt lịch phỏng vấn Video 1-1", "10–15 phút đối chiếu trực tiếp – <b>0 lưu ảnh CCCD</b> · SLA ≤ 24h.", () => { ME.tier = "verified"; ME.hostLeft = 2; saveMe(); toast("🎉 Đã hoàn tất HOMIE Verified (mô phỏng)!"); router(); });
+  const b3 = $("#doL3"); if (b3) b3.onclick = () => { ME.roomVerified = true; saveMe(); toast("🎥 Đã cập nhật xác minh phòng Live Room Tour!"); router(); };
 }
 
 function pagePricing() {
-  app.innerHTML = `<div class="container" style="padding:34px 0 70px">
-    <div class="section-head"><span class="eyebrow">Gói dịch vụ minh bạch</span><h1 style="font-size:2.1rem">Khám phá miễn phí. Nâng cấp khi cần <span class="hl">an toàn & nổi bật</span>.</h1></div>
-    <div class="grid g3">
-      <div class="card price-card"><h3>Miễn phí</h3><div class="price">0đ</div><p class="small muted">Tài khoản Cơ bản</p>
-        <ul class="ul-check"><li>Xem toàn bộ tin Cho thuê & Ở ghép</li><li>Bản đồ giá, so sánh phòng & Trợ lý AI</li><li>Đo Chỉ số Hợp Nhà 2 chiều</li><li>Đăng tin cơ bản (qua duyệt QC3)</li><li class="no">Chat trực tiếp ẩn SĐT</li></ul>
-        <a class="btn btn-ghost btn-block" href="#/o-ghep">Bắt đầu miễn phí</a></div>
-      <div class="card price-card featured"><span class="ribbon">Phổ biến nhất</span><h3>HOMIE Verified</h3><div class="price">150k <small>/gói</small></div><p class="small muted">Dành cho người ở ghép an toàn</p>
-        <ul class="ul-check"><li>Phỏng vấn video xác minh (0 lưu CCCD)</li><li>Chat ẩn SĐT + radar cảnh báo cọc</li><li>Video 3 bên với Host & Thỏa thuận sống chung</li><li>Kiểm tra phòng ưu tiên ≤24h</li><li>Tặng 5 thùng carton khi đặt Chuyển Trọ</li></ul>
-        <a class="btn btn-primary btn-block" href="#/xac-thuc">Nâng cấp ngay</a></div>
-      <div class="card price-card"><h3>Chủ trọ & Môi giới</h3><div class="price" style="font-size:1.55rem">Từ 299k<small>/tháng</small></div><p class="small muted">Đối tác cho thuê xác thực</p>
-        <ul class="ul-check"><li>Nhãn riêng: 🏠 Chính chủ / 💼 Môi giới xác thực</li><li>Quản lý nhiều tin & lịch hẹn xem phòng</li><li>Hỗ trợ quay video xác minh thực tế</li><li>Bắt buộc công khai giá & phí minh bạch</li></ul>
-        <a class="btn btn-ghost btn-block" href="#/dang-tin/cho-thue">Đăng tin cho thuê →</a></div>
+  app.innerHTML = `<div class="container" style="padding:28px 0 74px">
+    <div class="store-head">
+      <div style="max-width:680px">
+        <span class="eyebrow" style="background:rgba(255,201,40,.2);color:var(--yellow-400);margin-bottom:8px">💳 Bảng giá minh bạch & Cơ chế vận hành</span>
+        <h1 style="font-size:2rem">Gói dịch vụ “An toàn & An tâm” — hiển thị đúng vai trò của bạn</h1>
+        <p class="small">Cấu trúc 3 nhóm nguồn thu sạch (B2C Freemium–Verified 99k/150k · B2B Kiểm định QC3 199k–299k · Hệ sinh thái Đối tác Checklist & Add-on) với biên lợi nhuận gộp bền vững 80–83%.</p>
+      </div>
+      <a class="btn btn-yellow btn-sm" href="#/xac-thuc">🛡️ Mở trang Xác thực 3 lớp</a>
+    </div>
+
+    <div id="pricingStoreMount"></div>
+
+    <!-- Kịch bản Host 3 bên chuẩn hóa 4 bước -->
+    <div class="card card-pad" style="margin-top:26px">
+      <span class="eyebrow">⚖️ Quy trình vận hành chuẩn hóa (20–25 phút/phiên)</span>
+      <h2 style="font-size:1.38rem;margin-bottom:6px">Kịch bản Host 3 bên trung lập — 4 bước</h2>
+      <p class="small muted" style="margin-bottom:14px">Dùng trực tiếp Bảng đối chiếu điểm lệch từ <b>Quiz Tầng 2</b> để rút gọn thời lượng còn 20–25 phút phục vụ đồng thời 2 người dùng trước khi đặt cọc.</p>
+      <div class="host-steps">
+        ${HOST_4_STEPS.map(s => `<div class="hs-card"><span class="badge b-verified">${esc(s.step)} · ${esc(s.time)}</span><b>${esc(s.title)}</b><div class="xs" style="color:var(--blue-700);font-weight:600;margin-bottom:4px">${esc(s.goal)}</div><p class="xs muted" style="margin:0">${esc(s.desc)}</p></div>`).join("")}
+      </div>
+    </div>
+
+    <!-- 4 Cam kết bảo vệ -->
+    <div style="margin-top:24px">
+      <h2 style="font-size:1.38rem;margin-bottom:12px">🛡️ Cơ chế bảo vệ quyền lợi & Chống rủi ro</h2>
+      <div class="grid g2">
+        ${RISK_GUARANTEES.map(g => `<div class="guarantee-card"><div class="gi">${g.icon}</div><div><b class="small" style="display:block;margin-bottom:3px">${esc(g.title)}</b><p class="xs muted" style="margin:0">${esc(g.desc)}</p></div></div>`).join("")}
+      </div>
+    </div>
+
+    <!-- Lộ trình 3 năm -->
+    <div style="margin-top:26px">
+      <h2 style="font-size:1.38rem;margin-bottom:12px">🗺️ Lộ trình triển khai 3 năm (Khóa mật độ cụm 3km)</h2>
+      <div class="roadmap">
+        ${ROADMAP_3Y.map(r => `<div class="card rm ${r.cls}"><div class="yr">${esc(r.yr)}</div><h3 style="margin:4px 0 8px">${esc(r.title)}</h3><ul class="ul-check" style="margin:0">${r.items.map(it => `<li>${esc(it)}</li>`).join("")}</ul></div>`).join("")}
+      </div>
     </div>
   </div>`;
+
+  renderRoleStorefront($("#pricingStoreMount"), { onChange: () => pagePricing() });
 }

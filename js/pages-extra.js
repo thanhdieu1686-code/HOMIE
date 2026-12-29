@@ -448,28 +448,55 @@ function pageAgreement(id) {
   const p = getProfiles().find(x => x.id === id);
   if (!p) { location.hash = "#/o-ghep"; return; }
   if (!ME?.a) { app.innerHTML = `<div class="container agreement"><div class="card empty"><h3>Cần hồ sơ lối sống để tạo thỏa thuận</h3><a class="btn btn-primary" href="#/hop-nha">Tạo hồ sơ ngay</a></div></div>`; return; }
-  const r = Match.compute(ME, p), room = roomOf(p.id);
+  const r = Match.compute(ME, p), t2 = (ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
   const sorted = Object.entries(r.dims).sort((a, b) => a[1] - b[1]);
   const key = "agree." + id, saved = store.get(key, { me: false, them: false }), today = new Date().toLocaleDateString("vi-VN");
+  const topPartners = getServices().filter(s => s.status === "active" && s.rating >= 4.0).slice(0, 4);
   app.innerHTML = `<div class="container agreement"><a href="#/ho-so/${p.id}" class="small">← Quay lại hồ sơ</a>
     <div class="card doc" style="margin-top:12px">
       <div style="display:flex;justify-content:center;margin-bottom:10px"><img src="assets/logo.png" alt="" style="width:60px;border-radius:50%"></div>
-      <h2>THỎA THUẬN SỐNG CHUNG ĐIỆN TỬ</h2><div class="doc-sub">HOMIE · ${today} · Chỉ số Hợp Nhà: <b>${r.overall}%</b></div>
+      <h2>THỎA THUẬN SỐNG CHUNG ĐIỆN TỬ</h2><div class="doc-sub">HOMIE · ${today} · Chỉ số Hợp Nhà: <b>${r.overall}%</b>${t2 ? ` · Quiz Tầng 2: <b>${t2.score}%</b>` : ""}</div>
       <div class="grid g2" style="gap:12px;margin-bottom:18px">
         <div class="card card-pad" style="box-shadow:none"><div class="xs muted">BÊN A</div><b>${esc(ME.name)}</b></div>
         <div class="card card-pad" style="box-shadow:none"><div class="xs muted">BÊN B</div><b>${esc(p.name)}</b></div>
       </div>
+      ${t2 && t2.autoClauses.length ? `
+        <h3 style="margin-bottom:8px;color:var(--purple-600)">🧠 Điều khoản bù trừ tự động từ Quiz Tầng 2 (${t2.autoClauses.length} điểm lệch)</h3>
+        ${t2.autoClauses.map(c => `<label class="clause auto" style="border-color:${c.severe ? "#fca5a5" : "#d8b4fe"};background:${c.severe ? "#fef2f2" : "#faf5ff"}"><input type="checkbox" checked ${saved.me ? "disabled" : ""}><div><div class="src" style="color:${c.severe ? "var(--red-600)" : "var(--purple-600)"}">${c.icon} ${esc(c.axis)} · ${c.severe ? "🚩 Ưu tiên chốt cứng" : "⚡ Quy tắc bù trừ Host"}</div><div class="ct">${esc(c.text)}</div></div></label>`).join("")}
+      ` : ""}
+      <h3 style="margin-top:14px;margin-bottom:8px">✨ Điều khoản theo 8 trục lối sống (Tầng 1)</h3>
       ${sorted.map(([d, v]) => `<label class="clause ${v < 80 ? "auto" : ""}"><input type="checkbox" ${v < 80 ? "checked" : ""} ${saved.me ? "disabled" : ""}><div><div class="src">${DIMS[d].icon} ${DIMS[d].label} · ${v}%</div><div class="ct">${CLAUSES[d]}</div></div></label>`).join("")}
-      <h3 style="margin-top:16px">Điều khoản chung</h3>${BASE_CLAUSES.map(c => `<label class="clause"><input type="checkbox" checked disabled><div class="ct">${c}</div></label>`).join("")}
+      <h3 style="margin-top:16px">Điều khoản chung & Bảo vệ trước khi cọc</h3>${BASE_CLAUSES.map(c => `<label class="clause"><input type="checkbox" checked disabled><div class="ct">${c}</div></label>`).join("")}
       <div class="sign-row">
         <div class="sign-box ${saved.me ? "signed" : ""}">${saved.me ? `<div><div class="signature">${esc(ME.name)}</div><div class="xs">✓ Đã ký · ${today}</div></div>` : `<div><input class="input" id="signName" value="${esc(ME.name)}"><button class="btn btn-primary btn-sm" style="margin-top:8px" id="signBtn">✍️ Ký điện tử</button></div>`}</div>
         <div class="sign-box ${saved.them ? "signed" : ""}">${saved.them ? `<div><div class="signature">${esc(p.name)}</div><div class="xs">✓ Đã ký · ${today}</div></div>` : `<div class="muted small">⏳ Chờ ${esc(p.name)} ký</div>`}</div>
       </div>
     </div>
+
+    ${saved.me ? `
+    <div class="movein-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <div>
+          <span class="ed-tag-dark" style="margin-bottom:6px">📦 Mở khóa sau khi ký Thỏa thuận</span>
+          <h3 style="margin:0;color:#fff;font-size:1.25rem">Checklist Dọn Vào Phòng Mới (Đối tác ≥ 4,0★ khuyên dùng)</h3>
+          <p class="xs" style="color:rgba(214,234,255,.84);margin:4px 0 0">Dùng mã độc quyền <b style="color:var(--yellow-400)">HOMIE-DONVAO</b> để nhận 5 thùng carton miễn phí & giá niêm yết công khai (đối tác &lt; 3,5★ tự ẩn).</p>
+        </div>
+        <a class="btn btn-yellow btn-sm" href="#/dich-vu">Mở toàn bộ dịch vụ →</a>
+      </div>
+      <div class="grid g2" style="gap:12px">
+        ${topPartners.map(s => `<div class="movein-card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="xs" style="color:var(--yellow-400);font-weight:700">${SERVICE_CATS[s.cat].icon} ${SERVICE_CATS[s.cat].label} · ★ ${s.rating.toFixed(1)}</span><b style="color:#fff">${vnd(s.price)}</b></div>
+          <b class="small">${esc(s.name)} — ${esc(s.title)}</b>
+          <span class="xs" style="opacity:.8">⏱️ ${esc(s.sla)} · Mã: <b>HOMIE-DONVAO</b></span>
+          <a href="#/dich-vu" class="btn-dock-glass" style="align-self:flex-start;padding:5px 11px;font-size:.73rem;margin-top:4px">Đặt lịch ngay →</a>
+        </div>`).join("")}
+      </div>
+    </div>` : ""}
+
     <div style="display:flex;gap:10px;justify-content:center;margin-top:14px"><button class="btn btn-ghost" onclick="window.print()">🖨️ In / PDF</button><a class="btn btn-primary" href="#/tai-khoan">Tài khoản →</a></div>
   </div>`;
   const b = $("#signBtn");
-  if (b) b.onclick = () => { store.set(key, { me: true, them: false, name: p.name, date: today }); toast("✍️ Đã ký!"); router(); setTimeout(() => { store.set(key, { me: true, them: true, name: p.name, date: today }); if (location.hash === "#/thoa-thuan/" + id) router(); }, 1500); };
+  if (b) b.onclick = () => { store.set(key, { me: true, them: false, name: p.name, date: today }); toast("✍️ Đã ký! Mở khóa Checklist Dọn Vào Phòng Mới bên dưới."); router(); setTimeout(() => { store.set(key, { me: true, them: true, name: p.name, date: today }); if (location.hash === "#/thoa-thuan/" + id) router(); }, 1500); };
 }
 
 /* =========================================================
@@ -542,10 +569,11 @@ function pageAccount() {
         <h1>Đăng nhập vào HOMIE</h1>
         <p class="muted small">Hệ thống phân quyền rõ ràng: <b>Thành viên tìm phòng/ở ghép</b>, <b>Chủ trọ / Môi giới xác thực</b> và <b>Quản trị viên (Admin)</b>.</p>
         <div class="role-pick-grid" style="margin:20px 0;text-align:left">
-          <button type="button" class="rp-btn" data-acclog="0"><span class="ri">👤</span><div><b>Minh Anh · Thành viên</b><small>Tìm phòng, ở ghép, quiz · user@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-acclog="1"><span class="ri">🏠</span><div><b>Chú Hùng · Chủ trọ</b><small>Đăng & quản lý tin thuê · chutro@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-acclog="2"><span class="ri">💼</span><div><b>Anh Tuấn · Môi giới</b><small>Tin ký gửi xác thực · moigioi@homie.vn</small></div></button>
-          <button type="button" class="rp-btn" data-acclog="3" style="border-color:#fecdd3;background:#fff1f2"><span class="ri">⚙️</span><div><b>Quản trị viên (Admin)</b><small>Mở cổng Quản trị · admin@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="0"><span class="ri">👤</span><div><b>Minh Anh · Thành viên / SV</b><small>Ở ghép & gói SV 99k · user@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="1"><span class="ri">🏠</span><div><b>Chú Hùng · Chủ trọ</b><small>Gói Chính chủ 199k · chutro@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="2"><span class="ri">💼</span><div><b>Anh Tuấn · Môi giới</b><small>Gói Đối tác 299k · moigioi@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="3"><span class="ri">🚚</span><div><b>Chuyển Trọ 247 · Đối tác</b><small>Checklist dọn phòng · doitac@homie.vn</small></div></button>
+          <button type="button" class="rp-btn" data-acclog="4" style="border-color:#fecdd3;background:#fff1f2;grid-column:1/-1"><span class="ri">⚙️</span><div><b>Quản trị viên (Admin)</b><small>Mở cổng Quản trị · admin@homie.vn</small></div></button>
         </div>
         <button class="btn btn-primary" id="openAuthMain">Đăng nhập / Đăng ký bằng Email</button>
       </div>
@@ -591,12 +619,13 @@ function pageAccount() {
     <div class="toolbar">
       <div class="tabs">
         <button class="${accTab === "profile" ? "on" : ""}" data-atab="profile">👤 Hồ sơ</button>
+        <button class="${accTab === "plan" ? "on" : ""}" data-atab="plan">💎 Gói dịch vụ</button>
         <button class="${accTab === "posts" ? "on" : ""}" data-atab="posts">🏠 Tin đã đăng (${myListings.length})</button>
         ${isHost() ? `<button class="${accTab === "viewreqs" ? "on" : ""}" data-atab="viewreqs">📅 Khách hẹn xem (${viewReqs.length})</button>` : ""}
         <button class="${accTab === "saved" ? "on" : ""}" data-atab="saved">❤️ Đã lưu (${savedListings.length})</button>
         <button class="${accTab === "bookings" ? "on" : ""}" data-atab="bookings">🛠️ Dịch vụ (${bookings.length})</button>
       </div>
-      <a class="btn btn-ghost btn-xs" href="#/xac-thuc">🛡️ Xác thực 3 lớp</a>
+      <a class="btn btn-primary btn-xs" href="#/xac-thuc">💎 Đăng ký / Nâng cấp gói</a>
     </div>
     <div id="accBody"></div>
   </div>`;
@@ -663,6 +692,25 @@ function pageAccount() {
   } else if (accTab === "saved") {
     body.innerHTML = savedListings.length ? `<div class="grid g2">${savedListings.map(roomCard).join("")}</div>` : `<div class="card empty"><h3>Chưa lưu tin nào</h3></div>`;
     bindCardActions(body);
+  } else if (accTab === "plan") {
+    const myOrders = getOrders().filter(o => o.userId === ME.id || isAdmin());
+    body.innerHTML = `<div class="grid g2">
+      <div class="card card-pad">
+        <h3>💎 Gói hiện tại theo vai trò (${rm.short})</h3>
+        <p class="small muted">Trạng thái: <b>${isVerified(ME) ? "✓ HOMIE Verified" : "Gói Khám phá (0đ)"}</b>${ME.activePlan ? ` · ${esc(ME.activePlan)}` : ""}${ME.b2bPlan ? ` · ${esc(ME.b2bPlan)}` : ""}</p>
+        ${isEduVerified() ? `<div class="insight good" style="padding:9px 12px;margin-bottom:10px"><span class="ii">🎓</span><div class="xs">Email sinh viên: <b>${esc(getEduEmail())}</b> · Đã mở khóa ưu đãi 99k & gia hạn 69k!</div></div>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-primary btn-sm" href="#/xac-thuc">💎 Xem & Đăng ký gói cho ${rm.short} →</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="accParentCert">📄 Bản tóm tắt gửi phụ huynh</button>
+          <a class="btn btn-ghost btn-sm" href="#/hop-nha/tang-2">🧠 Làm Quiz Tầng 2</a>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <h3>🧾 Lịch sử đăng ký gói (${myOrders.length})</h3>
+        ${myOrders.length ? myOrders.map(o => `<div class="review"><div class="rv-head"><span><b>${esc(o.id)}</b> · ${esc(o.planName)}</span><span class="badge b-room">${vnd(o.amount)}</span></div><div class="xs muted">${esc(o.cycle)}${o.eduEmail ? " · 🎓 " + esc(o.eduEmail) : ""} · ${fmtTime(o.at)}</div></div>`).join("") : '<p class="small muted">Chưa có giao dịch gói nào.</p>'}
+      </div>
+    </div>`;
+    $("#accParentCert").onclick = openParentSummaryModal;
   } else if (accTab === "bookings") {
     body.innerHTML = bookings.length ? `<div class="grid g2">${bookings.map(bk => `<div class="card card-pad"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="badge b-verified">${bk.id}</span><span class="badge b-room">✓ Đã đặt</span></div><h3>${esc(bk.title)}</h3><div class="small muted">${esc(bk.partner)} · <b>${vnd(bk.price)}</b></div><div class="xs muted">📅 ${esc(bk.when)} · 📍 ${esc(bk.addr)}</div><button class="btn btn-ghost btn-xs" style="margin-top:9px;color:var(--red-600)" data-cbk="${bk.id}">Huỷ</button></div>`).join("")}</div>` : `<div class="card empty"><h3>Chưa đặt dịch vụ nào</h3><a class="btn btn-primary btn-sm" href="#/dich-vu">Xem dịch vụ</a></div>`;
     $$("[data-cbk]").forEach(b => b.onclick = () => { saveBookings(getBookings().filter(x => x.id !== b.dataset.cbk)); pageAccount(); });
@@ -696,7 +744,10 @@ function pageSupport() {
         <div class="card card-pad"><h3>📍 Quy tắc xem phòng an toàn</h3><ul class="ul-check" style="margin:0"><li>Gặp vào ban ngày, nơi công cộng hoặc đi cùng bạn bè</li><li>Chia sẻ giờ & địa chỉ cho người thân qua HOMIE</li><li>Không chuyển cọc trước khi xem phòng & ký hợp đồng</li><li>Bấm “Tôi đã an toàn” sau khi kết thúc buổi hẹn</li></ul></div>
         <div class="card card-pad"><h3>🏠 Đồng hành sau dọn vào</h3>${move ? `<div class="timeline"><div class="tl"><div class="when">${new Date(move).toLocaleDateString("vi-VN")}</div><div class="what"><b>Ngày dọn vào</b>Đã lưu thỏa thuận.</div></div><div class="tl"><div class="when">${addDays(move, 7)}</div><div class="what"><b>D+7 · Hỏi thăm</b>Đánh giá nhanh.</div></div><div class="tl"><div class="when">${addDays(move, 30)}</div><div class="what"><b>D+30 · Đánh giá 2 chiều</b>Ghi Lý lịch tín nhiệm.</div></div></div><button class="btn btn-ghost btn-sm" id="mediate">🤝 Yêu cầu hòa giải (≤48h)</button>` : `<p class="small muted">Kích hoạt mốc D+7 và D+30 khi bạn chính thức dọn vào.</p><button class="btn btn-primary btn-sm" id="moveIn">🏠 Tôi đã dọn vào</button>`}</div>
       </div>
-      <div class="card card-pad"><div class="toolbar"><div><h3 style="margin:0">🚨 Quy trình xử lý sự cố 5 bước</h3><p class="xs muted" style="margin:0">Khẩn ≤2h · Thường ≤48h</p></div><button class="btn btn-danger btn-sm" id="reportBtn">🚩 Báo cáo sự cố</button></div>
+      <div class="card card-pad"><h3 style="margin-bottom:10px">⚖️ Quy trình hỗ trợ & xử lý sự cố 3 cấp độ sau khi dọn vào</h3>
+        <div class="grid g3">${INCIDENT_3_LEVELS.map(lv => `<div class="card card-pad" style="box-shadow:none;background:var(--blue-50)"><div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:6px"><span class="badge ${lv.cls}">${esc(lv.lv)}</span><span class="xs" style="font-weight:700;color:var(--blue-700)">${esc(lv.sla)}</span></div><b class="small" style="display:block;margin-bottom:4px">${esc(lv.title)}</b><p class="xs muted" style="margin:0">${esc(lv.desc)}</p></div>`).join("")}</div>
+      </div>
+      <div class="card card-pad"><div class="toolbar"><div><h3 style="margin:0">🚨 Quy trình xử lý sự cố 5 bước</h3><p class="xs muted" style="margin:0">Khẩn ≤2h (8h–22h; ngoài giờ tự động tạm ẩn) · Hòa giải ≤48h</p></div><button class="btn btn-danger btn-sm" id="reportBtn">🚩 Báo cáo sự cố</button></div>
         ${inc ? `<div class="insight ${inc.khan ? "bad" : "warn"}"><span class="ii">${inc.khan ? "🔴" : "🟡"}</span><div><b>Mã ${esc(inc.id || "HM-NEW")} đang xử lý</b> · ${fmtTime(inc.at)}</div></div>` : ""}
         <div class="incident-steps">${steps.map((s, i) => `<div class="inc ${inc && i < inc.step ? "on" : ""}"><b>${s[0]}</b>${s[1]}</div>`).join("")}</div>
       </div>
@@ -748,28 +799,30 @@ function pageAdmin() {
     return;
   }
 
-  const listings = getAllListings(), profiles = getProfiles(), landlords = getLandlords(), tickets = getTickets(), services = getServices(), bookings = getBookings(), consigns = getConsignments();
+  const listings = getAllListings(), profiles = getProfiles(), landlords = getLandlords(), tickets = getTickets(), services = getServices(), bookings = getBookings(), consigns = getConsignments(), orders = getOrders();
   const pendingRooms = listings.filter(r => r.status === "pending").length;
   const openTickets = tickets.filter(t => t.status !== "resolved").length;
   const pendingConsigns = consigns.filter(c => c.status === "pending").length;
+  const totalOrderRev = orders.reduce((s, o) => s + (o.amount || 0), 0);
 
   app.innerHTML = `<div class="container" style="padding:26px 0 70px">
     <div class="dash-head">
       <div><span class="eyebrow" style="background:rgba(255,255,255,.18);color:#ffd85c;margin-bottom:6px">⚙️ HOMIE Admin Panel</span>
         <h1 style="font-size:1.8rem">Quản trị hệ thống & Kiểm duyệt QC</h1>
-        <div class="muted small">Phiên đăng nhập: <b>${esc(ME.email)}</b> · Quản lý tin Cho thuê, tin Ở ghép, Ký gửi chủ nhà, Tài khoản & Báo cáo.</div>
+        <div class="muted small">Phiên đăng nhập: <b>${esc(ME.email)}</b> · Quản lý tin Cho thuê, Ở ghép, Ký gửi, Đơn gói doanh thu, Tài khoản & Báo cáo.</div>
       </div>
       <div style="display:flex;gap:8px"><button class="btn btn-white btn-sm" id="admSwitch">🔁 Đổi vai trò</button><button class="btn btn-glass btn-sm" id="admOut">Đăng xuất</button></div>
     </div>
     <div class="kpi-grid">
       <div class="card kpi"><div class="kl">Tin Cho thuê / Ở ghép</div><div class="kv">${listings.filter(x => x.mode === "cho-thue").length} / ${listings.filter(x => x.mode === "o-ghep").length}</div><div class="ks" style="color:${pendingRooms ? "var(--orange-500)" : "var(--green-600)"}">${pendingRooms ? `⏳ ${pendingRooms} tin chờ duyệt` : "✓ Đã duyệt 100%"}</div></div>
+      <div class="card kpi"><div class="kl">Đơn gói & Doanh thu</div><div class="kv">${orders.length} đơn</div><div class="ks" style="color:var(--green-600)">${vnd(totalOrderRev)} · Biên 80–83%</div></div>
       <div class="card kpi"><div class="kl">Ký gửi chủ nhà</div><div class="kv">${consigns.length}</div><div class="ks" style="color:${pendingConsigns ? "var(--orange-500)" : "var(--green-600)"}">${pendingConsigns ? `⏳ ${pendingConsigns} yêu cầu mới` : "✓ Đã liên hệ hết"}</div></div>
-      <div class="card kpi"><div class="kl">Báo cáo / Tư vấn</div><div class="kv">${openTickets} / ${tickets.length}</div><div class="ks" style="color:${openTickets ? "var(--red-600)" : "var(--green-600)"}">${openTickets} ca đang mở</div></div>
-      <div class="card kpi"><div class="kl">Đối tác dịch vụ</div><div class="kv">${services.filter(s => s.status === "active").length} / ${services.length}</div><div class="ks">${bookings.length} đơn đã đặt</div></div>
+      <div class="card kpi"><div class="kl">Báo cáo / Dịch vụ</div><div class="kv">${openTickets} / ${services.filter(s => s.status === "active").length}</div><div class="ks">${openTickets} ca mở · ${bookings.length} đơn DV</div></div>
     </div>
     <div class="toolbar"><div class="tabs">
       <button class="${admTab === "overview" ? "on" : ""}" data-admtab="overview">📊 Tổng quan</button>
       <button class="${admTab === "listings" ? "on" : ""}" data-admtab="listings">🏠 Duyệt tin (${listings.length})</button>
+      <button class="${admTab === "orders" ? "on" : ""}" data-admtab="orders">💳 Đơn gói (${orders.length})</button>
       <button class="${admTab === "consigns" ? "on" : ""}" data-admtab="consigns">📋 Ký gửi (${consigns.length})</button>
       <button class="${admTab === "users" ? "on" : ""}" data-admtab="users">👥 Tài khoản (${profiles.length + landlords.length})</button>
       <button class="${admTab === "tickets" ? "on" : ""}" data-admtab="tickets">🚨 Báo cáo (${openTickets})</button>
@@ -825,6 +878,16 @@ function pageAdmin() {
         <td style="white-space:nowrap">${t.status !== "resolved" ? `<button class="btn btn-ghost btn-xs" data-tstep="${t.id}">Tiến →</button> <button class="btn btn-primary btn-xs" data-tsolve="${t.id}">✓ Xong</button>` : '<span class="xs muted">Đóng</span>'}</td></tr>`).join("")}</tbody></table></div>`;
     $$("[data-tstep]").forEach(b => b.onclick = () => { const l = getTickets(), t = l.find(x => x.id === b.dataset.tstep); if (t) { t.step = Math.min(5, (t.step || 1) + 1); t.status = t.step >= 5 ? "resolved" : "processing"; saveTickets(l); pageAdmin(); } });
     $$("[data-tsolve]").forEach(b => b.onclick = () => { const l = getTickets(), t = l.find(x => x.id === b.dataset.tsolve); if (t) { t.step = 5; t.status = "resolved"; saveTickets(l); pageAdmin(); } });
+  } else if (admTab === "orders") {
+    body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Mã đơn</th><th>Khách hàng & Vai trò</th><th>Gói dịch vụ</th><th>Email SV / Chu kỳ</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+      <tbody>${orders.map(o => `<tr>
+        <td><b>${esc(o.id)}</b><div class="xs muted">${fmtTime(o.at)}</div></td>
+        <td><b>${esc(o.userName)}</b><div class="xs muted">${ROLE_META[o.role]?.short || o.role}</div></td>
+        <td><b>${esc(o.planName)}</b></td>
+        <td class="xs">${o.eduEmail ? `<span class="badge b-room">🎓 ${esc(o.eduEmail)}</span><div class="muted">${esc(o.cycle)}</div>` : esc(o.cycle)}</td>
+        <td><b style="color:var(--blue-700)">${vnd(o.amount)}</b></td>
+        <td><span class="badge b-room">✓ Đang hoạt động</span></td>
+      </tr>`).join("")}</tbody></table></div>`;
   } else if (admTab === "consigns") {
     const stLbl = { pending: '<span class="badge b-field">⏳ Mới gửi</span>', contacted: '<span class="badge b-verified">📞 Đã liên hệ</span>', approved: '<span class="badge b-room">✓ Đã nhận QC3</span>' };
     body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Mã</th><th>Chủ nhà / SĐT</th><th>Tài sản & Địa chỉ</th><th>Giá dự kiến</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>

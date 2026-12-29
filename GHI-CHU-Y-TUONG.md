@@ -191,3 +191,26 @@ Tất cả ảnh được lưu trực tiếp trong `Homie-web/assets/images/` đ
    - **0 liên kết hash hỏng**, đủ **23/23 route** đăng ký.
    - **14/14 khung ảnh mới** khóa `overflow: hidden` + `object-fit: cover`, **0 rò rỉ listener `paste`**.
    - **58/58 assertion** render, phân quyền RBAC (403), carousel, AI query, midpoint 2–4 người, prefill ở ghép, feedback & ký gửi đạt **100%**.
+
+
+## 8. Đợt nâng cấp 5 – Cửa hàng Gói dịch vụ phân vai trò, Ưu đãi SV `.edu.vn` (99k), Quiz Tầng 2 & Chiến lược phòng thủ (29/12/2026)
+
+1. **Cửa hàng Gói dịch vụ hiển thị trực tiếp ngay trên `#/xac-thuc` & `#/bang-gia` (tự động đổi gói theo tài khoản đang đăng nhập):**
+   - **Khách / Thành viên / Sinh viên (`user@homie.vn`):**
+     - **Hộp đăng ký Email sinh viên (`.edu.vn`)** xác thực đuôi `.edu.vn` (hoặc đối chiếu thẻ SV) giảm trực tiếp giá gói **HOMIE Verified** từ `150.000đ` → **`99.000đ/gói`** (tiết kiệm 51k), kèm chính sách **Gia hạn khách cũ 12 tháng** (`69.000đ` SV / `99.000đ` thường), **Đóng băng bảo lưu tối đa 6 tháng**, **Ưu đãi kích cung 100–150 phòng đầu cụm 3km (`0đ–49k` đổi Live Room Tour)** và nút **📄 Bản tóm tắt xác minh gửi phụ huynh ở quê** (có nút In/PDF).
+     - **3 gói B2C:** Gói Khám phá (`0đ`, chống né nền tảng), HOMIE Verified (`150k` / SV `99k` · 30 ngày · 2 phiên Host 3 bên 20–25p), Combo Tân Sinh Viên – Phụ Huynh An Tâm (`169.000đ`).
+     - **Add-on mua lẻ:** Kiểm tra phòng thực địa hộ cụm 3km (`79.000đ/phòng`, báo cáo ≤ 24h, kết nối luôn từ nút `#bookField` trên trang chi tiết phòng), Phiên họp Host 3 bên bổ sung (`29.000đ/phiên` từ phiên thứ 3), Bảo chứng giữ cọc Escrow (`1%–1,5%`, tối đa `50.000đ/ca`, tích hợp cổng thanh toán NHNN cấp phép).
+   - **Chủ trọ Chính chủ (`chutro@homie.vn`):** Hiển thị riêng **Gói Chủ trọ Chính chủ Xác thực** (`199.000đ/tháng` hoặc `549.000đ/quý` có toggle chuyển chu kỳ, tối đa 5 tin, nhãn xanh Chính chủ, xếp ưu tiên trên Quản lý/Môi giới) + Add-on Đẩy tin QC3 (`39k–59k/7 ngày`, yêu cầu phòng đạt QC3 & `≥ 4,0★`) + ưu đãi kích cung cụm 3km.
+   - **Quản lý tòa nhà / Môi giới Xác thực (`moigioi@homie.vn`):** Hiển thị riêng **Gói Đối tác Quản lý / Môi giới Xác thực** (`299.000đ/tháng` hoặc `799.000đ/quý`, tối đa 20 tin, gợi ý trong luồng Tìm phòng chung, cam kết 0 tin ảo – 0 phí xem SV) + Add-on Đẩy tin & Banner cụm (`300k–500k/tuần`).
+   - **Đối tác Dịch vụ Dọn nhà (`doitac@homie.vn` – tài khoản demo mới):** Hiển thị riêng gói **Checklist Dọn Vào Phòng Mới** (`300k–500k/tháng` từ N2, thí điểm 0đ N1; Affiliate `5%–10%` đơn nội thất hoặc `15k–30k/chuyến` chuyển trọ; ngưỡng `≥ 4,0★` khuyên dùng / `< 3,5★` tự ẩn). Vẫn bị chặn `403` khỏi `#/quan-tri`.
+   - **Quản trị viên (`admin@homie.vn`):** Xem tổng hợp cả 4 phân khúc gói và theo dõi giao dịch thực tại tab mới **`💳 Đơn gói`** trong `#/quan-tri` (lưu `homie.orders`).
+2. **Quiz 2 Tầng (`#/hop-nha` & `#/hop-nha/tang-2`) + Bảng đối chiếu điểm lệch Host 3 bên (`js/data.js`, `js/match.js`, `js/app.js`):**
+   - **Tầng 1 (0đ):** 11 câu thói quen cơ bản + trọng số `x3` + thẻ PNG lối sống.
+   - **Tầng 2 (8 tình huống sống thực tế · `SJT_QUESTIONS`):** 23h30 chạy deadline bật đèn bàn, dẫn bạn cuối tuần/ngủ qua đêm, chén bát để 2 ngày, tiền điện máy lạnh tăng +300k, lệch nhiệt độ 24°C vs 27°C, họp/học online buổi tối, chia sẻ chìa khóa an ninh, ứng tiền phòng trễ hạn. Đáp án trung tính A/B/C (không đúng/sai) + công tắc gắn cờ **`🚩 Tiêu chí bắt buộc (Deal-breaker)`**.
+   - Hàm `Match.computeTier2()` & `Match.sjtStyle()` tự sinh **Phong cách ứng xử** trên `#/ket-qua`, **Bảng đối chiếu điểm lệch 8 tình huống** trên `#/ho-so/:id` và tự bơm điều khoản bù trừ vào **`#/thoa-thuan/:id`**.
+3. **Hoàn thiện các mắt xích chiến lược phòng thủ:**
+   - **Thứ tự ưu tiên hiển thị (`#/cho-thue`):** Tin **🏠 Chủ trọ chính chủ** luôn ưu tiên xếp trên tin **🏢 Quản lý / 💼 Môi giới**.
+   - **Checklist Dọn Vào Phòng Mới theo ngữ cảnh (`#/thoa-thuan/:id`):** Tự mở khóa ngay sau khi người dùng bấm ký Thỏa thuận sống chung điện tử (chỉ hiện đối tác `≥ 4,0★` kèm mã `HOMIE-DONVAO`, tự loại bỏ `< 3,5★`).
+   - **Kịch bản Host 3 bên 4 bước (20–25p)**, **4 Cam kết bảo vệ người mua (hoàn tiền 100%/70%/40%, đổi bạn 48h, bảo lưu 6 tháng)**, **Xử lý sự cố 3 cấp độ** (`#/ho-tro`), và **Lộ trình 3 năm** (`#/bang-gia`).
+   - Bổ sung lối tắt **`💎 Gói dịch vụ & Xác thực`** và **`🧠 Quiz Tình huống Tầng 2`** vào menu `Tiện ích ▾` (`index.html`) và tab **`💎 Gói dịch vụ`** trong `#/tai-khoan`.
+4. **Kiểm thử tự động đợt 5 (`verify_v5.js`):** **0 tên đối thủ**, **4/4 cú pháp JS hợp lệ**, **19/19 ảnh cục bộ hợp lệ**, **0 link hỏng**, **23/23 bộ test end-to-end đạt 100%**.

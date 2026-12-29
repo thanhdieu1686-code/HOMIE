@@ -137,5 +137,68 @@ const Match = (() => {
 
   const fmtBudget = b => `${b[0].toLocaleString("vi-VN")}–${b[1].toLocaleString("vi-VN")} triệu`;
 
-  return { compute, insights, daySim, fmtBudget };
+  /* ---------- Phân tích Quiz Tầng 2 (8 tình huống sống trung tính) ---------- */
+  function sjtStyle(sjtObj, dealArr = []) {
+    if (!sjtObj || typeof SJT_QUESTIONS === "undefined") return null;
+    const cnt = { "thang-than": 0, "linh-hoat": 0, "ky-luat": 0 };
+    let answered = 0;
+    SJT_QUESTIONS.forEach(q => {
+      const code = sjtObj[q.key];
+      const opt = q.options.find(o => o.code === code);
+      if (opt) { cnt[opt.style] = (cnt[opt.style] || 0) + 1; answered++; }
+    });
+    if (!answered) return null;
+    const top = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0][0];
+    const meta = {
+      "thang-than": { label: "Thẳng thắn & Thương lượng", icon: "💬", desc: "Ưu tiên trao đổi trực diện, rõ ràng để chốt quy tắc bù trừ cùng bạn cùng phòng." },
+      "linh-hoat":  { label: "Linh hoạt & Dung hòa",      icon: "🌿", desc: "Thoải mái thích nghi trong ngưỡng cho phép, tạo không khí nhẹ nhàng khi sống chung." },
+      "ky-luat":    { label: "Nguyên tắc & Kỷ luật",      icon: "📐", desc: "Đề cao sự minh bạch, ranh giới rõ ràng và thỏa thuận chắc chắn ngay từ đầu." },
+    }[top];
+    return { ...meta, key: top, answered, total: SJT_QUESTIONS.length, deals: (dealArr || []).length, counts: cnt };
+  }
+
+  function computeTier2(a, b) {
+    if (!a?.sjt || !b?.sjt || typeof SJT_QUESTIONS === "undefined") return null;
+    const rank = { A: 1, B: 2, C: 3 };
+    const rows = [];
+    let pts = 0, total = 0, matchCount = 0, warnCount = 0, clashCount = 0;
+    const autoClauses = [];
+
+    SJT_QUESTIONS.forEach(q => {
+      const ac = a.sjt[q.key], bc = b.sjt[q.key];
+      if (!ac || !bc) return;
+      total++;
+      const aOpt = q.options.find(o => o.code === ac);
+      const bOpt = q.options.find(o => o.code === bc);
+      const diff = Math.abs((rank[ac] || 2) - (rank[bc] || 2));
+      const aDeal = (a.sjtDeal || []).includes(q.key);
+      const bDeal = (b.sjtDeal || []).includes(q.key);
+      const dealFlag = aDeal || bDeal;
+
+      let status = "match", note = "Đồng điệu ngưỡng ứng xử – ít nguy cơ va chạm.";
+      if (diff === 0) {
+        pts += 1; matchCount++;
+      } else if (diff === 1 && !dealFlag) {
+        pts += 0.6; warnCount++; status = "warn";
+        note = "Lệch nhẹ 1 bậc – Host 3 bên sẽ gợi ý quy tắc bù trừ ở Bước 3.";
+        autoClauses.push({ key: q.key, axis: q.axis, icon: q.icon, text: q.clause, severe: false });
+      } else {
+        pts += diff === 1 ? 0.25 : 0; clashCount++; status = "clash";
+        note = dealFlag
+          ? "Trùng Tiêu chí bắt buộc (Deal-breaker) – cần Host chốt rõ ngay ở Bước 1–2."
+          : "Ngưỡng chịu đựng trái ngược – bắt buộc chốt điều khoản bù trừ trước khi cọc.";
+        autoClauses.push({ key: q.key, axis: q.axis, icon: q.icon, text: q.clause, severe: true });
+      }
+      rows.push({
+        q, aCode: ac, bCode: bc,
+        aText: aOpt?.short || ac, bText: bOpt?.short || bc,
+        status, dealFlag, note, clause: q.clause,
+      });
+    });
+
+    const score = total ? Math.round((pts / total) * 100) : 0;
+    return { score, total, rows, matchCount, warnCount, clashCount, autoClauses };
+  }
+
+  return { compute, insights, daySim, fmtBudget, sjtStyle, computeTier2 };
 })();

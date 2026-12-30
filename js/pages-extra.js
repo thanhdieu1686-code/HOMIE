@@ -448,7 +448,7 @@ function pageAgreement(id) {
   const p = getProfiles().find(x => x.id === id);
   if (!p) { location.hash = "#/o-ghep"; return; }
   if (!ME?.a) { app.innerHTML = `<div class="container agreement"><div class="card empty"><h3>Cần hồ sơ lối sống để tạo thỏa thuận</h3><a class="btn btn-primary" href="#/hop-nha">Tạo hồ sơ ngay</a></div></div>`; return; }
-  const r = Match.compute(ME, p), t2 = (ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
+  const r = Match.compute(ME, p), t2 = (isVerified(ME) && ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
   const sorted = Object.entries(r.dims).sort((a, b) => a[1] - b[1]);
   const key = "agree." + id, saved = store.get(key, { me: false, them: false }), today = new Date().toLocaleDateString("vi-VN");
   const topPartners = getServices().filter(s => s.status === "active" && s.rating >= 4.0).slice(0, 4);

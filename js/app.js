@@ -1979,7 +1979,8 @@ function pageQuiz(sub) {
 
 function renderQuizTierHeader() {
   const t1Done = !!ME?.a;
-  const t2Done = !!(ME?.sjt && Object.keys(ME.sjt).length >= SJT_QUESTIONS.length);
+  const unlocked = isVerified(ME);
+  const t2Done = !!(unlocked && ME?.sjt && Object.keys(ME.sjt).length >= SJT_QUESTIONS.length);
   return `
     <div class="quiz-tier-grid">
       <div class="qt-card ${quizTier === "t1" ? "hot" : ""}" style="${quizTier === "t1" ? "border-color:var(--blue-600);background:linear-gradient(180deg,#fff,#f2f8fe)" : ""}">
@@ -1996,12 +1997,12 @@ function renderQuizTierHeader() {
       <div class="qt-card t2" style="${quizTier === "t2" ? "box-shadow:0 16px 36px -18px rgba(124,58,237,.45)" : ""}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span class="badge b-purple">Tầng 2 · HOMIE Verified (8 tình huống)</span>
-          ${t2Done ? '<span class="badge b-room">✓ Đã xong</span>' : '<span class="xs muted">~3 phút</span>'}
+          ${!unlocked ? '<span class="badge b-warn">🔒 Cần gói Verified</span>' : t2Done ? '<span class="badge b-room">✓ Đã xong</span>' : '<span class="badge b-room">🔓 Đã mở khóa</span>'}
         </div>
         <h3 style="margin:2px 0">🧠 Quiz Tình huống Sống chuyên sâu</h3>
         <p class="xs muted" style="margin:0">Đáp án trung tính A/B/C (không đúng/sai) + gắn cờ <b>Tiêu chí bắt buộc</b> → xuất Bảng điểm lệch cho Host 3 bên!</p>
         <button type="button" class="btn ${quizTier === "t2" ? "btn-primary" : "btn-ghost"} btn-xs" style="margin-top:auto;align-self:flex-start;${quizTier === "t2" ? "background:var(--purple-600)" : ""}" data-qtier="t2">
-          ${quizTier === "t2" ? "● Đang mở Tầng 2" : "Làm Quiz Tầng 2 (8 câu) →"}
+          ${!unlocked ? "🔒 Mua gói Verified để mở →" : quizTier === "t2" ? "● Đang mở Tầng 2" : "Làm Quiz Tầng 2 (8 câu) →"}
         </button>
       </div>
     </div>`;
@@ -2044,7 +2045,7 @@ function renderQuiz() {
         <button type="button" class="btn btn-primary" id="qNext">${Q.step === QUESTIONS.length ? "Xem kết quả 🎉" : "Tiếp tục →"}</button>
       </div>
     </div>
-    <p class="center xs muted" style="margin-top:14px">Muốn thử nhanh? <a href="#" id="qDemo">Dùng hồ sơ mẫu Minh Anh</a> · Hoặc chuyển thẳng sang <a href="#/hop-nha/tang-2">Quiz Tầng 2 (8 tình huống)</a></p>
+    <p class="center xs muted" style="margin-top:14px">Muốn thử nhanh? <a href="#" id="qDemo">Dùng hồ sơ mẫu Minh Anh</a> · ${isVerified(ME) ? `<a href="#/hop-nha/tang-2">Mở Quiz Tầng 2 (8 tình huống)</a>` : `<a href="#/hop-nha/tang-2">🔒 Xem điều kiện mở Quiz Tầng 2 (Verified)</a>`}</p>
   </div>`;
 
   $$("[data-qtier]").forEach(b => b.onclick = () => { quizTier = b.dataset.qtier; renderQuiz(); });
@@ -2060,6 +2061,40 @@ function renderQuiz() {
 }
 
 function renderQuizTier2() {
+  const isVer = isVerified(ME);
+  if (!isVer) {
+    const eduOk = isEduVerified();
+    const verPrice = eduOk ? 99000 : 150000;
+    app.innerHTML = `<div class="container quiz-wrap" style="max-width:820px">
+      ${renderQuizTierHeader()}
+      <div class="card q-card center" style="border-color:#d8b4fe;background:linear-gradient(180deg,#ffffff 0%,#faf5ff 100%);padding:34px 28px">
+        <div style="font-size:3rem;margin-bottom:8px">🔒</div>
+        <span class="badge b-purple" style="margin-bottom:10px">Độc quyền gói HOMIE Verified</span>
+        <h2 style="font-size:1.55rem;margin-bottom:8px">Mua gói HOMIE Verified để mở khóa Quiz Tình huống Tầng 2</h2>
+        <p class="small muted" style="max-width:560px;margin:0 auto 18px">
+          Bài Quiz Tầng 2 gồm <b>8 tình huống sống thực tế</b> (đáp án trung tính không đúng/sai + gắn cờ Tiêu chí bắt buộc) chỉ mở khóa sau khi tài khoản kích hoạt gói <b>HOMIE Verified</b> (${eduOk ? "đã áp dụng giá SV .edu.vn chỉ 99.000đ" : "150.000đ · Sinh viên .edu.vn chỉ 99.000đ"}).
+        </p>
+        <div class="grid g2" style="gap:10px;text-align:left;max-width:620px;margin:0 auto 20px">
+          ${SJT_QUESTIONS.slice(0, 4).map(sq => `<div style="padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #e9d5ff"><b class="xs" style="color:var(--purple-600);display:block">${sq.icon} ${esc(sq.axis)}</b><span class="xs muted">${esc(sq.title)}</span></div>`).join("")}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" style="background:var(--purple-600)" id="unlockT2Buy">🔓 Mua gói Verified ngay · ${vnd(verPrice)}</button>
+          <a class="btn btn-yellow" href="#/xac-thuc">🎓 Xác thực mail .edu.vn (99k)</a>
+          <button type="button" class="btn btn-ghost" data-qtier="t1">← Quay lại Quiz Tầng 1 (0đ)</button>
+        </div>
+        <p class="xs muted" style="margin:14px 0 0">Đã bao gồm: Quiz Tầng 2 · Xác thực 3 lớp (0 lưu CCCD) · Chat ẩn SĐT 30 ngày · 02 phiên họp Host 3 bên.</p>
+      </div>
+    </div>`;
+    $$("[data-qtier]").forEach(b => b.onclick = () => { quizTier = b.dataset.qtier; renderQuiz(); });
+    $("#unlockT2Buy").onclick = () => openBuyPlanModal({
+      id: "verified", name: "Gói HOMIE Verified", price: 150000, svPrice: 99000, eduEligible: true,
+      cycle: "30 ngày · 02 phiên Host 3 bên · Định danh 12 tháng",
+      desc: "Mở khóa ngay Quiz Tình huống Tầng 2 (8 tình huống sống), Xác thực 3 lớp (0 lưu CCCD), Chat ẩn SĐT 30 ngày & 02 phiên họp Host 3 bên.",
+      grantVerified: true, segment: "user",
+    });
+    return;
+  }
+
   const idx = Math.max(0, Math.min(SJT_QUESTIONS.length - 1, Q2.step));
   Q2.step = idx;
   const q = SJT_QUESTIONS[idx];
@@ -2067,16 +2102,9 @@ function renderQuizTier2() {
   const isDeal = Q2.deals.includes(q.key);
   const doneCnt = SJT_QUESTIONS.filter(x => !!Q2.sjt[x.key]).length;
   const pct = Math.round((idx + (picked ? 1 : 0)) / SJT_QUESTIONS.length * 100);
-  const isVer = isVerified(ME);
 
   app.innerHTML = `<div class="container quiz-wrap" style="max-width:820px">
     ${renderQuizTierHeader()}
-    ${!isVer ? `<div class="insight warn" style="margin-bottom:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-      <div style="display:flex;gap:10px;align-items:center"><span class="ii">🎓</span>
-        <div class="xs"><b>Quiz Tầng 2 thuộc gói HOMIE Verified</b> (99k SV .edu.vn / 150k) — đang mở <b>trải nghiệm thử</b> để bạn làm trọn 8 tình huống & xem trước Bảng điểm lệch Host 3 bên!</div>
-      </div>
-      <a class="btn btn-yellow btn-xs" href="#/xac-thuc">Mở gói SV 99k →</a>
-    </div>` : ""}
 
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <b>🧠 Quiz Tầng 2 · Tình huống ${idx + 1}/${SJT_QUESTIONS.length} (${doneCnt}/${SJT_QUESTIONS.length} đã trả lời)</b>
@@ -2145,7 +2173,11 @@ function renderQuizTier2() {
 }
 
 function finishQuizTier2() {
-  if (!ME) ME = JSON.parse(JSON.stringify(DEMO_ME));
+  if (!isVerified(ME)) {
+    toast("🔒 Vui lòng mua gói HOMIE Verified để mở khóa Quiz Tình huống Tầng 2.");
+    renderQuizTier2();
+    return;
+  }
   if (!ME.a) ME.a = { ...DEMO_ME.a };
   ME.sjt = { ...Q2.sjt };
   ME.sjtDeal = [...Q2.deals];
@@ -2179,8 +2211,9 @@ function persona(p) {
 function pageResult() {
   if (!ME?.a) { location.hash = "#/hop-nha"; return; }
   const ps = persona(ME);
-  const st2 = Match.sjtStyle(ME.sjt, ME.sjtDeal);
-  const top = getProfiles().filter(x => x.status !== "locked" && (!ME.pref || ME.pref === "all" || x.gender === ME.pref)).map(x => ({ p: x, r: Match.compute(ME, x), t2: Match.computeTier2(ME, x) })).sort((a, b) => b.r.overall - a.r.overall).slice(0, 3);
+  const verOk = isVerified(ME);
+  const st2 = verOk ? Match.sjtStyle(ME.sjt, ME.sjtDeal) : null;
+  const top = getProfiles().filter(x => x.status !== "locked" && (!ME.pref || ME.pref === "all" || x.gender === ME.pref)).map(x => ({ p: x, r: Match.compute(ME, x), t2: verOk ? Match.computeTier2(ME, x) : null })).sort((a, b) => b.r.overall - a.r.overall).slice(0, 3);
   app.innerHTML = `<div class="container" style="padding:36px 0 70px"><div class="result-grid">
     <div>
       <span class="eyebrow">🎉 Hồ sơ lối sống đã sẵn sàng</span>
@@ -2196,12 +2229,18 @@ function pageResult() {
         <h3 style="margin:2px 0">${st2.icon} Phong cách ứng xử: ${esc(st2.label)}</h3>
         <p class="xs muted" style="margin:0 0 10px">${esc(st2.desc)}</p>
         <a class="btn btn-ghost btn-xs" href="#/hop-nha/tang-2">↺ Cập nhật Quiz Tầng 2</a>
-      </div>` : `
+      </div>` : verOk ? `
       <div class="card card-pad" style="margin:14px 0;border-color:#d8b4fe;background:#faf5ff">
-        <span class="badge b-purple" style="margin-bottom:6px">🧠 Bước nâng sâu · Quiz Tầng 2 (8 tình huống)</span>
+        <span class="badge b-purple" style="margin-bottom:6px">🔓 Đã mở khóa · Quiz Tầng 2 (8 tình huống)</span>
         <h3 style="margin:2px 0">Dự báo xung đột sâu hơn trước khi họp Host 3 bên</h3>
         <p class="xs muted" style="margin:0 0 10px">Làm thêm 8 tình huống thực tế (đèn bàn 23h30, dẫn bạn về phòng, chén bát 2 ngày, tiền điện máy lạnh…) để mở <b>Bảng đối chiếu điểm lệch</b>!</p>
         <a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/hop-nha/tang-2">Làm Quiz Tầng 2 ngay →</a>
+      </div>` : `
+      <div class="card card-pad" style="margin:14px 0;border-color:#d8b4fe;background:#faf5ff">
+        <span class="badge b-warn" style="margin-bottom:6px">🔒 Quiz Tầng 2 · Độc quyền HOMIE Verified</span>
+        <h3 style="margin:2px 0">Mở khóa 8 tình huống sống & Bảng điểm lệch Host 3 bên</h3>
+        <p class="xs muted" style="margin:0 0 10px">Mua gói <b>HOMIE Verified</b> (150.000đ · <b>Sinh viên .edu.vn chỉ 99.000đ</b>) để mở khóa Quiz Tình huống Tầng 2, Chat ẩn SĐT và 2 phiên Host 3 bên.</p>
+        <a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/xac-thuc">🔓 Đăng ký gói Verified (SV 99k) →</a>
       </div>`}
 
       <div class="card card-pad" style="margin:18px 0"><h3>Top 3 bạn ở ghép hợp nhất</h3>
@@ -2300,7 +2339,7 @@ function pageProfile(id) {
   if (!p) { location.hash = "#/o-ghep"; return; }
   const room = roomOf(p.id);
   const r = ME?.a ? Match.compute(ME, p) : null;
-  const t2 = (ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
+  const t2 = (isVerified(ME) && ME?.sjt && p.sjt) ? Match.computeTier2(ME, p) : null;
   const ins = r ? Match.insights(r, ME, p) : [];
   const ans = q => QUESTIONS.find(x => x.key === q).options[p.a[q] - 1];
 
@@ -2349,7 +2388,9 @@ function pageProfile(id) {
             <a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/thoa-thuan/${p.id}">📝 Nạp ${t2.autoClauses.length} quy tắc bù trừ vào Thỏa thuận →</a>
             <a class="btn btn-ghost btn-sm" href="#/chat/${p.id}">🎥 Đặt lịch Host 3 bên (4 bước · 20–25p)</a>
           </div>`
-          : `<div class="empty" style="padding:20px"><div style="font-size:2rem">🧠</div><h3 style="margin:4px 0">Mở khóa Bảng đối chiếu điểm lệch 8 tình huống</h3><p class="xs muted" style="max-width:480px;margin:0 auto 12px">Hoàn tất Quiz Tầng 2 (~3 phút) để đối chiếu trực tiếp cách bạn và ${esc(p.name)} xử lý 23h30 bật đèn, dẫn bạn qua đêm, chén bát 2 ngày, chia tiền điện máy lạnh…</p><a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/hop-nha/tang-2">Làm Quiz Tầng 2 ngay →</a></div>`}
+          : isVerified(ME)
+            ? `<div class="empty" style="padding:20px"><div style="font-size:2rem">🧠</div><h3 style="margin:4px 0">Mở khóa Bảng đối chiếu điểm lệch 8 tình huống</h3><p class="xs muted" style="max-width:480px;margin:0 auto 12px">Hoàn tất Quiz Tầng 2 (~3 phút) để đối chiếu trực tiếp cách bạn và ${esc(p.name)} xử lý 23h30 bật đèn, dẫn bạn qua đêm, chén bát 2 ngày, chia tiền điện máy lạnh…</p><a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/hop-nha/tang-2">Làm Quiz Tầng 2 ngay →</a></div>`
+            : `<div class="empty" style="padding:20px"><div style="font-size:2rem">🔒</div><h3 style="margin:4px 0">Mua gói HOMIE Verified để mở Quiz Tầng 2 & Bảng điểm lệch</h3><p class="xs muted" style="max-width:480px;margin:0 auto 12px">Quiz 8 tình huống sống và Bảng đối chiếu cho Host 3 bên dành riêng cho tài khoản đã kích hoạt gói <b>HOMIE Verified</b> (SV .edu.vn chỉ 99.000đ).</p><a class="btn btn-primary btn-sm" style="background:var(--purple-600)" href="#/xac-thuc">🔓 Đăng ký gói Verified (SV 99k) →</a></div>`}
       </div>
       <div class="card card-pad"><h3>🕒 Mô phỏng 24h sống chung</h3>${daySimHtml(ME, p)}</div>` : ""}
       <div class="card card-pad"><h3>🧾 Hồ sơ lối sống</h3><p class="muted">${esc(p.bio)}</p>
